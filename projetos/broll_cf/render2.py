@@ -15,18 +15,18 @@ SRC = dict(E4K=P("../historia/source/HOJE_E.mov"), FER=P("../ifood_insta/source/
 MUS = P("../ifood_insta/source/MUSICA.mp4"); MUS_S0 = 7.2 + 0.418
 OUT = P("../../entrega/guerreirosgrill_anuncio_costela_frango.mp4")
 BEAT = 60 / 90.5
-FILL = f"scale={W}:{H}:force_original_aspect_ratio=increase:flags=lanczos,crop={W}:{H}"
+FILL = f"scale={W}:{H}:force_original_aspect_ratio=increase:flags=lanczos,crop={W}:{H},cas=0.35"
 GOLD = np.array([232, 178, 58], np.float32); GOLD2 = np.array([255, 214, 120], np.float32); WHITE = np.array([255, 255, 255], np.float32)
 F_BIG = "/usr/share/fonts/opentype/inter/Inter-ExtraBold.otf"; F_IT = P("../tour3/assets/fonts/Montserrat-Italic.ttf")
 # (batidas, fonte, início, apaga selo @)
-SHOTS = [(2, "E4K", 0.4, 0), (2, "FER", 0.0, 0), (2, "BC", 13.2, 0), (2, "GRADE", 19.0, 0), (2, "F07", 1.6, 1),        # costela
-         (2, "BC", 5.8, 0), (2, "BC", 9.0, 0), (2, "BC", 11.6, 0), (2, "TENDA", 1.0, 0), (2, "BC", 16.1, 0),             # frango
-         (2, "GUAR", 0.1, 0), (2, "GUAR", 1.6, 0)]                                                                       # guarnições
+SHOTS = [(4, "E4K", 0.4, 0), (4, "BC", 13.1, 0), (4, "GRADE", 19.0, 0),          # costela
+         (4, "BC", 5.6, 0), (4, "BC", 8.6, 0), (4, "TENDA", 0.4, 0),              # frango
+         (4, "GUAR", 0.0, 0)]                                                     # guarnições
 END_B = 6
 # textos: (batida de entrada, batida de saída, [(palavra, grande?)])
-TXT = [(0.0, 9.6, [("COSTELA", 1), ("no rolete", 0)]),
-       (10.0, 19.6, [("FRANGO", 1), ("assado na brasa", 0)]),
-       (20.0, 23.8, [("e todas as", 0), ("GUARNIÇÕES", 1)])]
+TXT = [(0.0, 11.6, [("COSTELA", 1), ("no rolete", 0)]),
+       (12.0, 23.6, [("FRANGO", 1), ("assado na brasa", 0)]),
+       (24.0, 27.8, [("e todas as", 0), ("GUARNIÇÕES", 1)])]
 fi = lambda t: int(round(t * FPS))
 def eo(t): t = min(1, max(0, t)); return 1 - (1 - t) ** 3
 def back(t, s=1.7): t = min(1, max(0, t)) - 1; return 1 + (s + 1) * t ** 3 + s * t ** 2
@@ -75,7 +75,7 @@ def draw_text(f, t):
         t0, t1 = b0 * BEAT, b1 * BEAT
         if not (t0 <= t <= t1 + 0.15): continue
         out = 1 if t <= t1 else 1 - eo((t - t1) / 0.15)
-        y = 1240
+        y = 300
         for j, (L, big) in enumerate(items):
             k = (t - t0 - j * BEAT * 0.5) / 0.16
             if k <= 0: y += L["h"] * (0.62 if big else 0.55); continue
@@ -133,7 +133,7 @@ for nb, src, st, wm in SHOTS:
     t0, t1 = b * BEAT, (b + nb) * BEAT; n = fi(t1) - fi(t0); cuts.append(t0)
     for j, fr in enumerate(decode(src, st, n, wm)):
         t = g / FPS; f = fr.astype(np.float32)
-        f = cv2.warpAffine(f, cv2.getRotationMatrix2D((W / 2, H / 2), 0, 1.0 + 0.05 * j / n), (W, H), borderMode=cv2.BORDER_REFLECT)
+        f = cv2.warpAffine(f, cv2.getRotationMatrix2D((W / 2, H / 2), 0, 1.0 + 0.07 * j / n), (W, H), borderMode=cv2.BORDER_REFLECT)
         if j < 3 and g > 0: s = (3 - j) / 3; f = np.roll(hblur(f, int(70 * s) | 1), int(140 * s * s), axis=1)
         if j >= n - 3 and b + nb < TOTB: s = (j - n + 4) / 4; f = np.roll(hblur(f, int(70 * s) | 1), int(-140 * s * s), axis=1)
         draw_text(f, t)
@@ -172,14 +172,20 @@ WH, DG = sfx("whooshfast"), sfx("digits")
 fx = np.zeros((N, 2), np.float32)
 def add(x, t, gain, maxlen=None):
     x = x[: int(maxlen * SR) if maxlen else None]; p0 = max(0, int(t * SR)); m = min(len(x), N - p0); fx[p0:p0 + m] += x[:m] * gain
-for c in cuts[1:] + [END0]: add(WH, c - 0.12, 0.12)
-for t, big in WORD_T: add(DG, t, 0.20 if big else 0.13, 0.09)
+tt = np.arange(int(1.0 * SR)) / SR; BOOM = (np.sin(2 * np.pi * (48 + 50 * np.exp(-tt * 14)) * tt) * np.exp(-tt * 3.8)).astype(np.float32)[:, None]
+for c in cuts[1:] + [END0]: add(WH, c - 0.12, 0.10)
+WL = sfx("whooshlow")
+POP = (np.sin(2 * np.pi * np.cumsum(np.linspace(950, 420, int(0.07 * SR))) / SR) * np.exp(-np.arange(int(0.07 * SR)) / (0.018 * SR))).astype(np.float32)[:, None]
+POP = np.repeat(POP, 2, 1)
+for t, big in WORD_T:                                                            # entrada do texto: swoosh + impacto suave / pop leve
+    if big: add(WL, t - 0.18, 0.22, 0.6); add(np.repeat(BOOM, 2, 1), t, 0.22)
+    else: add(POP, t, 0.16)
 tt = np.arange(int(1.0 * SR)) / SR; BOOM = (np.sin(2 * np.pi * (48 + 50 * np.exp(-tt * 14)) * tt) * np.exp(-tt * 3.8)).astype(np.float32)[:, None]
 for t in (0.0, END0): add(np.repeat(BOOM, 2, 1), t, 0.35)
-for t, dl in ((END0 + 0.25, 0), (END0 + 0.45, 0), (END0 + 0.8, 0)): add(DG, t, 0.18, 0.09)
+add(POP, END0 + 0.25, 0.16); add(WL, END0 + 0.27, 0.2, 0.6); add(POP, END0 + 0.8, 0.16)
 mix = mus * 0.8 + fx; fo = int(0.5 * SR); mix[-fo:] *= np.linspace(1, 0, fo)[:, None]
 wavfile.write(P("work/audio2.wav"), SR, (np.clip(mix, -1, 1) * 32767).astype(np.int16))
 subprocess.run(["ffmpeg", "-y", "-v", "error", "-i", P("work/video2.mp4"), "-i", P("work/audio2.wav"), "-map", "0:v", "-map", "1:a",
-                "-c:v", "libx264", "-profile:v", "high", "-preset", "slow", "-b:v", "9M", "-maxrate", "11M", "-bufsize", "16M", "-pix_fmt", "yuv420p",
+                "-c:v", "libx264", "-profile:v", "high", "-preset", "slow", "-b:v", "12M", "-maxrate", "14M", "-bufsize", "20M", "-pix_fmt", "yuv420p",
                 "-af", "loudnorm=I=-14:TP=-2:LRA=9", "-c:a", "aac", "-b:a", "192k", "-movflags", "+faststart", OUT], check=True)
 print(OUT, round(T_END, 2))
