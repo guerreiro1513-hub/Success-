@@ -24,8 +24,8 @@ SHOTS = [(4, "E4K", 0.4, 0), (4, "BC", 13.1, 0), (4, "GRADE", 19.0, 0),         
          (4, "GUAR", 0.0, 0)]                                                     # guarnições
 END_B = 6
 # textos: (batida de entrada, batida de saída, [(palavra, grande?)])
-TXT = [(0.0, 11.6, [("COSTELA", 1), ("no rolete", 0)]),
-       (12.0, 23.6, [("FRANGO", 1), ("assado na brasa", 0)]),
+TXT = [(0.0, 11.6, [("COSTELA", 1), ("na brasa", 0)]),
+       (12.0, 23.6, [("FRANGO", 1), ("no rolete", 0)]),
        (24.0, 27.8, [("e todas as", 0), ("GUARNIÇÕES", 1)])]
 fi = lambda t: int(round(t * FPS))
 def eo(t): t = min(1, max(0, t)); return 1 - (1 - t) ** 3
