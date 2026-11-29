@@ -19,14 +19,14 @@ FILL = f"scale={W}:{H}:force_original_aspect_ratio=increase:flags=lanczos,crop={
 GOLD = np.array([232, 178, 58], np.float32); GOLD2 = np.array([255, 214, 120], np.float32); WHITE = np.array([255, 255, 255], np.float32)
 F_BIG = "/usr/share/fonts/opentype/inter/Inter-ExtraBold.otf"; F_IT = P("../tour3/assets/fonts/Montserrat-Italic.ttf")
 # (batidas, fonte, início, apaga selo @)
-SHOTS = [(4, "E4K", 0.4, 0), (4, "BC", 13.1, 0), (4, "GRADE", 19.0, 0),          # costela
+SHOTS = [(4, "E4K", 0.4, 0), (4, "GRADE", 19.0, 0),          # costela
          (4, "BC", 5.6, 0), (4, "BC", 8.6, 0), (4, "TENDA", 0.4, 0),              # frango
          (4, "GUAR", 0.0, 0)]                                                     # guarnições
 END_B = 6
 # textos: (batida de entrada, batida de saída, [(palavra, grande?)])
-TXT = [(0.0, 11.6, [("COSTELA", 1), ("na brasa", 0)]),
-       (12.0, 23.6, [("FRANGO", 1), ("no rolete", 0)]),
-       (24.0, 27.8, [("e todas as", 0), ("GUARNIÇÕES", 1)])]
+TXT = [(0.0, 7.6, [("COSTELA", 1), ("na brasa", 0)]),
+       (8.0, 19.6, [("FRANGO", 1), ("no rolete", 0)]),
+       (20.0, 23.8, [("e todas as", 0), ("GUARNIÇÕES", 1)])]
 fi = lambda t: int(round(t * FPS))
 def eo(t): t = min(1, max(0, t)); return 1 - (1 - t) ** 3
 def back(t, s=1.7): t = min(1, max(0, t)) - 1; return 1 + (s + 1) * t ** 3 + s * t ** 2
@@ -178,11 +178,10 @@ WL = sfx("whooshlow")
 POP = (np.sin(2 * np.pi * np.cumsum(np.linspace(950, 420, int(0.07 * SR))) / SR) * np.exp(-np.arange(int(0.07 * SR)) / (0.018 * SR))).astype(np.float32)[:, None]
 POP = np.repeat(POP, 2, 1)
 for t, big in WORD_T:                                                            # entrada do texto: swoosh + impacto suave / pop leve
-    if big: add(WL, t - 0.18, 0.22, 0.6); add(np.repeat(BOOM, 2, 1), t, 0.22)
-    else: add(POP, t, 0.16)
+    add(DG, t, 0.20 if big else 0.13, 0.09)                                    # som de digitação (o de antes)
 tt = np.arange(int(1.0 * SR)) / SR; BOOM = (np.sin(2 * np.pi * (48 + 50 * np.exp(-tt * 14)) * tt) * np.exp(-tt * 3.8)).astype(np.float32)[:, None]
 for t in (0.0, END0): add(np.repeat(BOOM, 2, 1), t, 0.35)
-add(POP, END0 + 0.25, 0.16); add(WL, END0 + 0.27, 0.2, 0.6); add(POP, END0 + 0.8, 0.16)
+add(DG, END0 + 0.25, 0.18, 0.09); add(DG, END0 + 0.45, 0.18, 0.09); add(DG, END0 + 0.8, 0.18, 0.09)
 mix = mus * 0.8 + fx; fo = int(0.5 * SR); mix[-fo:] *= np.linspace(1, 0, fo)[:, None]
 wavfile.write(P("work/audio2.wav"), SR, (np.clip(mix, -1, 1) * 32767).astype(np.int16))
 subprocess.run(["ffmpeg", "-y", "-v", "error", "-i", P("work/video2.mp4"), "-i", P("work/audio2.wav"), "-map", "0:v", "-map", "1:a",
