@@ -10,17 +10,20 @@ from scipy.io import wavfile
 ROOT = os.path.dirname(os.path.abspath(__file__)); P = lambda p: os.path.join(ROOT, p)
 W, H, FPS, SR = 1080, 1920, 30, 48000
 SW, SH = 1188, 2112
-OUT = P("../../entrega/guerreiros_rolete_9x16_v2.mp4")
+OUT = P("../../entrega/guerreiros_rolete_9x16_v3" + ("_cinematografico" if os.environ.get("CINE") == "1" else "") + ".mp4")
 FONT = P("assets/PlayfairDisplay-Bold.ttf")
 
 # ordem enviada: 2596, 2602, 2598, 2600, 2601. (arquivo, início, fim útil antes da virada, fim da virada, t0, t1, centro y do zoom)
-SHOTS = [("IMG_2596", 0.05, 2.35, 2.95, 0.00, 4.75, 0.52),
-         ("IMG_2602", 0.05, 2.60, 3.35, 4.75, 8.75, 0.50),
-         ("IMG_2598", 0.05, 2.95, 3.45, 8.75, 14.00, 0.50),
-         ("IMG_2600", 0.10, 2.15, 2.85, 14.00, 19.00, 0.48),
-         ("IMG_2601", 0.90, 2.90, None, 19.00, 24.00, 0.42)]
+CINE = os.environ.get("CINE") == "1"
+# ordem: 2602 primeiro (troca pedida), 2596, 2598, 2600, 2601.
+# (arquivo, início, fim útil = início da virada, fim da virada, t0, t1, centro x, centro y, zoom inicial, zoom final)
+SHOTS = [("IMG_2602", 0.05, 2.95, 3.45, 0.00, 4.75, 0.32, 0.56, 1.50, 1.62),
+         ("IMG_2596", 0.05, 2.40, 2.95, 4.75, 8.75, 0.45, 0.58, 1.35, 1.47),
+         ("IMG_2598", 0.05, 2.95, 3.45, 8.75, 14.00, 0.33, 0.58, 1.50, 1.62),
+         ("IMG_2600", 0.10, 2.20, 2.80, 14.00, 19.00, 0.50, 0.52, 1.30, 1.42),
+         ("IMG_2601", 0.90, 2.90, None, 19.00, 24.00, 0.50, 0.42, 1.10, 1.20)]
 T_END = 24.0
-WHIP = 0.20                                                     # duração da virada acelerada no fim de cada plano
+WHIP = 0.13                                                     # troca rápida, colada no início da virada                                                     # duração da virada acelerada no fim de cada plano
 
 # letra (tempo em que cada palavra aparece, lido da referência)
 LYR = [(0.50, [("STOP,", 0.50), ("WAIT", 1.25), ("A", 2.00), ("MINUTE", 2.25)]),
@@ -37,7 +40,7 @@ LYR = [(0.50, [("STOP,", 0.50), ("WAIT", 1.25), ("A", 2.00), ("MINUTE", 2.25)]),
 SIDE = ["R", "L", "L", "L", "L", "L", "L", "L", "L", "L", "R"]
 
 def src_time(sh, tl):
-    f, a, b, c, t0, t1, _ = sh; L = t1 - t0
+    f, a, b, c, t0, t1 = sh[:6]; L = t1 - t0
     if c is None: return a + (b - a) * tl / L                                   # último plano: só câmera lenta
     slow = L - WHIP
     if tl <= slow:
@@ -61,6 +64,15 @@ x = np.arange(256) / 255.0
 LUT = (np.clip(0.5 + (x - 0.5) * 1.10, 0, 1) * 255).astype(np.float32)
 yy, xx = np.mgrid[0:H, 0:W].astype(np.float32)
 VIG = (1 - 0.32 * np.clip(np.hypot((xx - W / 2) / (W * 0.6), (yy - H / 2) / (H * 0.6)) - 0.5, 0, 1) / 0.5)[..., None]
+rng_ = np.random.default_rng(9); GRN = [cv2.GaussianBlur(rng_.standard_normal((H, W)).astype(np.float32), (0, 0), 0.8) for _ in range(4)]
+for g_ in GRN: g_ /= g_.std()
+def cine(f, j):
+    """look de filme: pretos mais densos, sombras levemente frias, altas quentes, vinheta forte, grão fino."""
+    L = (f @ np.array([0.299, 0.587, 0.114], np.float32))[..., None] / 255
+    f = f * (0.86 + 0.14 * L) - 6
+    f += np.concatenate([-6 * (1 - L) + 5 * L, 0 * L, 8 * (1 - L) - 6 * L], axis=2)
+    f *= (1 - 0.18 * np.clip(np.hypot((xx - W / 2) / (W * 0.55), (yy - H / 2) / (H * 0.55)) - 0.45, 0, 1) / 0.55)[..., None]
+    return f + (GRN[j % 4] * 3.5)[..., None]
 KH = {}
 def mblur(f, k):
     if k < 3: return f
@@ -93,7 +105,7 @@ for (pt, words), side in zip(LYR, SIDE):
     for r, row in enumerate(rows):
         tw = sum(f.getlength(w) for w, _ in row) + sp * (len(row) - 1)
         x0 = 70 if side == "L" else W - 70 - tw; x0 += (r % 2) * (24 if side == "L" else -24)
-        for w, t in row: items.append((wmask(w, SZ), x0, 330 + SZ * 0.85 + r * SZ * 0.88, t)); x0 += f.getlength(w) + sp
+        for w, t in row: items.append((wmask(w, SZ), x0, 262 + SZ * 0.85 + r * SZ * 0.88, t)); x0 += f.getlength(w) + sp
     LAYS.append((pt, items))
 def draw_lyrics(f, t):
     for i, (pt, items) in enumerate(LAYS):
@@ -111,15 +123,17 @@ for sh in SHOTS:
     for j in range(n):
         tl = j / FPS; t = sh[4] + tl
         im = rd.get(src_time(sh, tl)).astype(np.float32)
-        z = 1.20 + 0.12 * min(1, tl / L)                                         # zoom na carne + aproximação lenta
+        z = sh[8] + (sh[9] - sh[8]) * min(1, tl / L)                              # zoom na carne (esconde o fundo) + aproximação
         s = max(W / SW, H / SH) * z
-        M = np.float32([[s, 0, W / 2 - s * SW / 2], [0, s, H / 2 - s * SH * sh[6]]])
+        ox = min(0, max(W - s * SW, W / 2 - s * SW * sh[6])); oy = min(0, max(H - s * SH, H / 2 - s * SH * sh[7]))
+        M = np.float32([[s, 0, ox], [0, s, oy]])
         f = cv2.warpAffine(im, M, (W, H), flags=cv2.INTER_LINEAR, borderMode=cv2.BORDER_REFLECT)
         if sh[3] is not None and tl > L - WHIP:                                 # virada: desfoque de movimento crescente
             k = (tl - (L - WHIP)) / WHIP; f = mblur(f, int(40 + 220 * k * k) | 1)
-        if j < 3 and sh[4] > 0:                                                  # entrada do plano seguinte ainda borrada
-            f = mblur(f, int(180 * (1 - j / 3)) | 1)
+        if j < 2 and sh[4] > 0:                                                  # entrada do plano seguinte ainda borrada
+            f = mblur(f, int(160 * (1 - j / 2)) | 1)
         f = LUT[np.clip(f, 0, 255).astype(np.uint8)] * VIG
+        if CINE: f = cine(f, j)
         draw_lyrics(f, t)
         if T_END - t < 0.6: f *= max(0, (T_END - t) / 0.6)
         enc.stdin.write(np.clip(f, 0, 255).astype(np.uint8).tobytes())
