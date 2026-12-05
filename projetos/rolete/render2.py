@@ -11,7 +11,7 @@ ROOT = os.path.dirname(os.path.abspath(__file__)); P = lambda p: os.path.join(RO
 W, H, FPS, SR = 1080, 1920, 30, 48000
 SW, SH = 1188, 2112
 CL = os.environ.get("CINE", "0")                                  # 0 natural, 1 cinematográfico, 2 mais cinematográfico
-OUT = P("../../entrega/guerreiros_rolete_9x16_v4" + {"0": "", "1": "_cinematografico", "2": "_cinematografico_forte"}[CL] + ".mp4")
+OUT = P("../../entrega/guerreiros_rolete_9x16_v6" + {"0": "", "1": "_cinematografico", "2": "_cinematografico_forte"}[CL] + ".mp4")
 PREV = [float(v) for v in os.environ["PREV"].split(",")] if os.environ.get("PREV") else None
 FONT = P("assets/PlayfairDisplay-Bold.ttf")
 
@@ -20,14 +20,17 @@ CINE = CL != "0"
 # ordem: 2602 primeiro (troca pedida), 2596, 2598, 2600, 2601.
 # (arquivo, início, fim útil = início da virada, fim da virada, t0, t1, centro x, centro y, zoom inicial, zoom final)
 # centro do zoom segue a carne: lista de (tempo na fonte, cx, cy) — a câmera anda, então o recorte anda junto
-SHOTS = [("IMG_2602", 0.05, 2.22, 3.40, 0.00, 4.75, [(0.1, .30, .58), (1.0, .40, .56), (1.8, .50, .57), (2.22, .56, .60)], None, 1.62, 1.72),
-         ("IMG_2596", 0.05, 2.40, 2.95, 4.75, 8.75, [(0.1, .50, .60), (2.4, .55, .56)], None, 1.38, 1.50),
-         ("IMG_2598", 0.05, 2.95, 3.45, 8.75, 14.00, [(0.1, .63, .56), (0.8, .54, .56), (1.6, .42, .58), (2.4, .34, .63), (2.95, .30, .66)], None, 1.72, 1.82),
-         ("IMG_2600", 0.10, 2.20, 2.80, 14.00, 19.00, [(0.1, .60, .48), (1.0, .52, .50), (2.2, .42, .51)], None, 1.40, 1.50),
+# (tempo na fonte, cx, cy[, multiplicador de zoom]) — zoom médio: mostra a churrasqueira inteira sem o fundo
+SHOTS = [("IMG_2602", 0.05, 2.22, 3.40, 0.00, 4.75, [(0.1, .28, .58), (1.0, .40, .56), (1.8, .50, .57), (2.22, .56, .60)], None, 1.30, 1.36),
+         ("IMG_2596", 0.05, 2.40, 2.95, 4.75, 8.75, [(0.1, .50, .60), (2.4, .55, .56)], None, 1.18, 1.25),
+         ("IMG_2598", 0.05, 2.95, 3.45, 8.75, 14.00, [(0.1, .63, .56, 1.0), (0.8, .54, .56, 1.0), (1.6, .42, .58, 1.0), (2.4, .30, .66, 1.15), (2.95, .27, .70, 1.30)], None, 1.35, 1.42),
+         ("IMG_2600", 0.10, 2.20, 2.80, 14.00, 19.00, [(0.1, .62, .48), (1.0, .52, .50), (2.2, .42, .51)], None, 1.20, 1.27),
          ("IMG_2601", 0.90, 2.90, None, 19.00, 24.00, [(0.9, .50, .42)], None, 1.10, 1.20)]
+DIRS = {"IMG_2602": 1, "IMG_2596": -1, "IMG_2598": -1, "IMG_2600": -1}   # sentido em que a imagem corre na virada
 def center(sh, st):
     k = sh[6]; ts = [a[0] for a in k]
-    return float(np.interp(st, ts, [a[1] for a in k])), float(np.interp(st, ts, [a[2] for a in k]))
+    zm = float(np.interp(st, ts, [a[3] if len(a) > 3 else 1.0 for a in k]))
+    return float(np.interp(st, ts, [a[1] for a in k])), float(np.interp(st, ts, [a[2] for a in k])), zm
 T_END = 24.0
 WHIP = 0.13                                                     # troca rápida, colada no início da virada                                                     # duração da virada acelerada no fim de cada plano
 
@@ -136,21 +139,27 @@ os.makedirs(P("work"), exist_ok=True)
 enc = subprocess.Popen(["ffmpeg", "-y", "-v", "error", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{W}x{H}", "-r", str(FPS), "-i", "-",
                         "-c:v", "libx264", "-preset", "slow", "-crf", "14", "-pix_fmt", "yuv420p", P(f"work/video2_{CL}.mp4")], stdin=subprocess.PIPE)
 NF = int(round(T_END * FPS))
+prev_sh = None; last_out = None
 for sh in SHOTS:
     rd = Reader(sh[0]); n = int(round(sh[5] * FPS)) - int(round(sh[4] * FPS)); L = sh[5] - sh[4]
     for j in range(n):
         tl = j / FPS; t = sh[4] + tl
-        st_ = src_time(sh, tl); im = rd.get(st_).astype(np.float32); cx, cy = center(sh, min(st_, sh[2]))
+        st_ = src_time(sh, tl); im = rd.get(st_).astype(np.float32); cx, cy, zm = center(sh, min(st_, sh[2]))
         z = sh[8] + (sh[9] - sh[8]) * min(1, tl / L)                              # zoom na carne (esconde o fundo) + aproximação
-        s = max(W / SW, H / SH) * z
+        s = max(W / SW, H / SH) * z * zm
         ox = min(0, max(W - s * SW, W / 2 - s * SW * cx)); oy = min(0, max(H - s * SH, H / 2 - s * SH * cy))
         M = np.float32([[s, 0, ox], [0, s, oy]])
+        LAND = 5
+        if j < LAND and prev_sh is not None:                                     # chegada: continua o movimento da virada e freia
+            e = (1 - j / LAND) ** 2; M[0, 2] += -DIRS[prev_sh[0]] * 300 * e
         f = cv2.warpAffine(im, M, (W, H), flags=cv2.INTER_LINEAR, borderMode=cv2.BORDER_REFLECT)
         Wp = whip(sh)
         if sh[3] is not None and tl > L - Wp:                                   # virada: desfoque de movimento crescente
             k = (tl - (L - Wp)) / Wp; f = mblur(f, int(40 + 220 * k * k) | 1)
-        if j < 2 and sh[4] > 0:                                                  # entrada do plano seguinte ainda borrada
-            f = mblur(f, int(160 * (1 - j / 2)) | 1)
+        if j < LAND and prev_sh is not None:                                     # entrada ainda borrada, desfoque some rápido
+            f = mblur(f, int(200 * (1 - j / LAND) ** 2) | 1)
+            if j == 0 and last_out is not None: f = 0.55 * f + 0.45 * last_out
+        if sh[3] is not None and j == n - 1: last_out = f.copy()
         f = LUT[np.clip(f, 0, 255).astype(np.uint8)] * VIG
         if CINE: f = cine(f, j)
         draw_lyrics(f, t)
@@ -159,7 +168,7 @@ for sh in SHOTS:
             if any(abs(t - p_) < 0.5 / FPS for p_ in PREV): cv2.imwrite(P(f"work/prev_{CL}_{t:05.2f}.jpg"), cv2.cvtColor(np.clip(f, 0, 255).astype(np.uint8), cv2.COLOR_RGB2BGR))
             continue
         enc.stdin.write(np.clip(f, 0, 255).astype(np.uint8).tobytes())
-    rd.close()
+    rd.close(); prev_sh = sh
 enc.stdin.close(); enc.wait()
 if PREV is not None: raise SystemExit
 
