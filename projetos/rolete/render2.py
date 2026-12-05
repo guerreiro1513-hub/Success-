@@ -11,7 +11,7 @@ ROOT = os.path.dirname(os.path.abspath(__file__)); P = lambda p: os.path.join(RO
 W, H, FPS, SR = 1080, 1920, 30, 48000
 SW, SH = 1188, 2112
 CL = os.environ.get("CINE", "0")                                  # 0 natural, 1 cinematográfico, 2 mais cinematográfico
-OUT = P("../../entrega/guerreiros_rolete_9x16_v6" + {"0": "", "1": "_cinematografico", "2": "_cinematografico_forte"}[CL] + ".mp4")
+OUT = P("../../entrega/guerreiros_rolete_9x16_v7" + {"0": "", "1": "_cinematografico", "2": "_cinematografico_forte"}[CL] + ".mp4")
 PREV = [float(v) for v in os.environ["PREV"].split(",")] if os.environ.get("PREV") else None
 FONT = P("assets/PlayfairDisplay-Bold.ttf")
 
@@ -21,9 +21,10 @@ CINE = CL != "0"
 # (arquivo, início, fim útil = início da virada, fim da virada, t0, t1, centro x, centro y, zoom inicial, zoom final)
 # centro do zoom segue a carne: lista de (tempo na fonte, cx, cy) — a câmera anda, então o recorte anda junto
 # (tempo na fonte, cx, cy[, multiplicador de zoom]) — zoom médio: mostra a churrasqueira inteira sem o fundo
-SHOTS = [("IMG_2602", 0.05, 2.22, 3.40, 0.00, 4.75, [(0.1, .28, .58), (1.0, .40, .56), (1.8, .50, .57), (2.22, .56, .60)], None, 1.30, 1.36),
-         ("IMG_2596", 0.05, 2.40, 2.95, 4.75, 8.75, [(0.1, .50, .60), (2.4, .55, .56)], None, 1.18, 1.25),
-         ("IMG_2598", 0.05, 2.95, 3.45, 8.75, 14.00, [(0.1, .63, .56, 1.0), (0.8, .54, .56, 1.0), (1.6, .42, .58, 1.0), (2.4, .30, .66, 1.15), (2.95, .27, .70, 1.30)], None, 1.35, 1.42),
+# ordem nova: 2602, 2598 (era o 3º), 2596, 2600, 2601. 1º corte adiantado pro grave em 4,65 s.
+SHOTS = [("IMG_2602", 0.05, 2.22, 3.00, 0.00, 4.65, [(0.1, .28, .58), (1.0, .40, .56), (1.8, .50, .57), (2.22, .56, .60)], None, 1.30, 1.36),
+         ("IMG_2598", 0.05, 2.40, 3.10, 4.65, 8.75, [(0.1, .63, .56), (0.8, .54, .56), (1.6, .42, .57), (2.4, .30, .58, 1.06)], None, 1.35, 1.40),
+         ("IMG_2596", 0.05, 2.40, 2.95, 8.75, 14.00, [(0.1, .50, .60), (2.4, .55, .56)], None, 1.18, 1.25),
          ("IMG_2600", 0.10, 2.20, 2.80, 14.00, 19.00, [(0.1, .62, .48), (1.0, .52, .50), (2.2, .42, .51)], None, 1.20, 1.27),
          ("IMG_2601", 0.90, 2.90, None, 19.00, 24.00, [(0.9, .50, .42)], None, 1.10, 1.20)]
 DIRS = {"IMG_2602": 1, "IMG_2596": -1, "IMG_2598": -1, "IMG_2600": -1}   # sentido em que a imagem corre na virada
