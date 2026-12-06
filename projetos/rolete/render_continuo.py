@@ -10,14 +10,18 @@ ROOT = os.path.dirname(os.path.abspath(__file__)); P = lambda p: os.path.join(RO
 W, H, FPS, SR = 1080, 1920, 30, 48000
 SW, SH = 1188, 2112
 CL = os.environ.get("CINE", "1")
-OUT = P("../../entrega/guerreiros_rolete_continuo" + {"0": "", "1": "_cinematografico", "2": "_cinematografico_forte"}[CL] + ".mp4")
-SPEED = 0.8                                                       # leve câmera lenta (som acompanha com atempo)
+OUT = P("../../entrega/guerreiros_rolete_continuo" + {"N": "_natural", "0": "", "1": "_cinematografico", "2": "_cinematografico_forte"}[CL] + ".mp4")
+NAT = CL == "N"                                                   # natural: sem cor, sem grão, sem câmera lenta, sem fade, sem zoom andando
+SPEED = 1.0 if NAT else 0.8
 # (arquivo, início, fim na fonte, keyframes (t, cx, cy[, zoom extra]), zoom inicial, zoom final, sentido do chicote na saída)
 SHOTS = [("IMG_2602", 0.05, 3.00, [(0.1, .28, .58), (1.0, .40, .56), (1.8, .50, .57), (2.22, .56, .60)], 1.30, 1.36, +1),
          ("IMG_2598", 0.05, 2.50, [(0.1, .63, .56), (0.8, .54, .56), (1.6, .42, .57), (2.4, .29, .61, 1.10)], 1.35, 1.40, -1),
          ("IMG_2596", 0.05, 2.60, [(0.1, .50, .60), (2.4, .55, .56)], 1.18, 1.25, -1),
          ("IMG_2600", 0.10, 2.25, [(0.1, .62, .48), (1.0, .52, .50), (2.2, .42, .51)], 1.20, 1.27, -1),
          ("IMG_2601", 0.90, 2.85, [(0.9, .50, .42)], 1.10, 1.18, 0)]
+if NAT:                                                           # 1ª ordem enviada: 2596, 2602, 2598, 2600, 2601
+    D = {sh[0]: sh for sh in SHOTS}
+    SHOTS = [D[k][:5] + (D[k][4], D[k][6]) for k in ("IMG_2596", "IMG_2602", "IMG_2598", "IMG_2600")] + [D["IMG_2601"][:5] + (D["IMG_2601"][4], 0)]
 WH = 7                                                            # quadros de chicote de cada lado da troca
 DIST = 420                                                        # deslocamento máximo do chicote (px)
 
@@ -49,6 +53,7 @@ VIG2 = (1 - 0.18 * np.clip(np.hypot((xx - W / 2) / (W * 0.55), (yy - H / 2) / (H
 VIG3 = (1 - 0.22 * np.clip(np.hypot((xx - W / 2) / (W * 0.5), (yy - H / 2) / (H * 0.5)) - 0.4, 0, 1) / 0.6)[..., None]
 BAR = 110
 def grade(f, j):
+    if NAT: return f
     f = LUT[np.clip(f, 0, 255).astype(np.uint8)] * VIG
     if CL == "0": return f
     L = (f @ np.array([0.299, 0.587, 0.114], np.float32))[..., None] / 255
@@ -92,7 +97,7 @@ for si, (f_, a, c, kf, z0, z1, d) in enumerate(SHOTS):
             w_ = (0.5, 0.2)[j]; fr = fr * (1 - w_) + last * w_
         if d and j == n - 1: last = fr.copy()
         out = grade(fr, g)
-        k = min(1.0, g / 6, (TOT - 1 - g) / 15)                   # entra rápido, sai escurecendo
+        k = 1.0 if NAT else min(1.0, g / 6, (TOT - 1 - g) / 15)                   # entra rápido, sai escurecendo
         enc.stdin.write(np.clip(out * max(0.0, k), 0, 255).astype(np.uint8).tobytes()); g += 1
     rd.close(); prev_dir = d
 enc.stdin.close(); enc.wait()
@@ -109,7 +114,7 @@ for (f_, a, c, *_), t0 in zip(SHOTS, T0):
     st0 = int((t0 - (a - ss) / SPEED) * SR); fd = int(0.3 * SR)
     x_[:fd] *= np.sqrt(np.linspace(0, 1, fd))[:, None]; x_[-fd:] *= np.sqrt(np.linspace(1, 0, fd))[:, None]
     i0 = max(0, st0); x_ = x_[i0 - st0:]; m = min(len(x_), N - i0); mix[i0:i0 + m] += x_[:m]
-fo = int(0.5 * SR); mix[-fo:] *= np.linspace(1, 0, fo)[:, None]; mix[:int(0.1 * SR)] *= np.linspace(0, 1, int(0.1 * SR))[:, None]
+fo = int((0.08 if NAT else 0.5) * SR); mix[-fo:] *= np.linspace(1, 0, fo)[:, None]; mix[:int(0.1 * SR)] *= np.linspace(0, 1, int(0.1 * SR))[:, None]
 wavfile.write(P(f"work/cont_{CL}.wav"), SR, (np.clip(mix, -1, 1) * 32767).astype(np.int16))
 subprocess.run(["ffmpeg", "-y", "-v", "error", "-i", P(f"work/cont_{CL}.mp4"), "-i", P(f"work/cont_{CL}.wav"), "-map", "0:v", "-map", "1:a",
                 "-c:v", "libx264", "-profile:v", "high", "-preset", "slow", "-b:v", "12M", "-maxrate", "14M", "-bufsize", "20M", "-pix_fmt", "yuv420p",
