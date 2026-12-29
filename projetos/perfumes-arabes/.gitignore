@@ -2,3 +2,5 @@ node_modules/
 .hyperframes/
 renders/
 *.pyc
+composition/assets/musica-sync.wav
+entrega/*COM-MUSICA.mp4

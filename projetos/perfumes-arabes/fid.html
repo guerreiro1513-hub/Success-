@@ -1,0 +1,3 @@
+<body style="margin:0;background:#000"><script src="composition/assets/geo.js"></script><script src="composition/assets/bottle3d.js"></script><script>
+(async()=>{const I={};for(const s in GEO){I[s]=new Image();I[s].src='composition/assets/'+GEO[s].tex;await I[s].decode()}await Bottle3D.load(I);
+for(const s in GEO){const c=document.createElement('canvas');c.id=s;c.width=600;c.height=1000;document.body.append(c);Bottle3D.draw(c.getContext('2d'),s,600,1000,1,980,0,{})}document.title='ok'})()</script>

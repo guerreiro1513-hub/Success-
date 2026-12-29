@@ -21,3 +21,10 @@
 | Título 96/92 px | margem direita de 120 px (seção 6) | 82 px |
 | Zoom de 122% com o texto fixo | frasco cobriria a linha "Feminino/Masculino" | a linha some no zoom e volta depois |
 | Gancho 2,40 s / final 5,20 s | troca na batida | 2,667 s / 5,333 s |
+
+## Versao 3D (29/12/2026)
+- `geo3d.py` cria a malha dos 4 frascos a partir das fotos (`assets/geo.js` + `*-tex.png`); `assets/bottle3d.js` desenha em WebGL. Sem IA.
+- De frente: cor e proporcao da foto. Profundidade e costas NAO aparecem nas fotos: sao aproximacao lisa, sem logo nem texto, e passam rapido no giro.
+- Tempos: cortes em 2,3 / 6,4 / 10,5 / 14,6 / 18,7 s; 8 batidas a 117 BPM por perfume; virada da musica (10,48 s) na entrada do Hawas Black.
+- `musica_sync.py`: corta a musica escolhida pelo Emilio (video 1), tira a vinheta do TikTok e emenda na batida em 21,36 s. O arquivo da musica nao vai para o repositorio (musica de terceiros).
+- Render: `node captura.cjs <pasta> <parte> <partes>` em paralelo e depois `bash exporta.sh <pasta>`.

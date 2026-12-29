@@ -1,0 +1,4 @@
+<body style="margin:0;background:#26221c"><canvas id=c width=1960 height=1720></canvas><script src="composition/assets/geo.js"></script><script src="composition/assets/bottle3d.js"></script><script>
+(async()=>{const S=Object.keys(GEO),I={};for(const s of S){I[s]=new Image();I[s].src='composition/assets/'+GEO[s].tex;await I[s].decode()}await Bottle3D.load(I);
+const X=c.getContext('2d'),A=[0,25,50,-50,90,180,-90],t=document.createElement('canvas');t.width=280;t.height=430;const x=t.getContext('2d',{willReadFrequently:true});const t0=performance.now();
+S.forEach((s,i)=>A.forEach((a,j)=>{Bottle3D.draw(x,s,280,430,380/GEO[s].H,405,a,{});X.drawImage(t,j*280,i*430)}));document.title='ok '+(performance.now()-t0)})().catch(e=>document.title='ERR '+e.message)</script>

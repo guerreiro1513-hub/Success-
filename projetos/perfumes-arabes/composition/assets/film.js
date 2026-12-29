@@ -1,13 +1,14 @@
 /* PERFUMES ÁRABES — tudo é função pura do tempo (determinístico, seekável). */
 (function(){
 // ===== CONFIG (trocar um perfume = trocar o recorte + a linha dele aqui) =====
-const WHATSAPP_NUMBER='', STORE='', AUTH='', SHOW_GENDER=true;
+const WHATSAPP_NUMBER='(65) 98454-9417', STORE='', AUTH='', SHOW_GENDER=true;
 const P=[
- {slug:'yara',W:349,H:861,h:760,em:.53,brand:'LATTAFA',name:'Yara',sub:'',gender:'Feminino',notes:'',amp:[-12,12],glass:1,cap:[.70,.02],rim:.22},
- {slug:'asad',W:391,H:898,h:760,em:.59,brand:'LATTAFA',name:'Asad',sub:'',gender:'Masculino',notes:'',amp:[-12,12],glass:0,cap:[.72,.012],rim:.5},
- {slug:'hawas-black',W:509,H:911,h:760,em:.52,brand:'RASASI',name:'Hawas Black',sub:'',gender:'Masculino',notes:'',amp:[-12,12],glass:0,cap:[.64,.03],rim:.5},
- {slug:'cdn-intense',W:580,H:953,h:740,em:.47,brand:'ARMAF',name:'Club de Nuit',sub:'Intense Man',gender:'Masculino',notes:'',amp:[-8,12],glass:0,cap:[.70,.045],rim:.5}];
-const FR=1/30, B=60/90, S=[4*B,10*B,16*B,22*B], END=28*B, DUR=24, BND=[...S,END];
+ {slug:'yara',W:349,H:861,h:748,em:.53,brand:'LATTAFA',name:'Yara',sub:'',gender:'Feminino',notes:'',a0:-30,a1:34,glass:1,cap:[.70,.02],rim:.22},
+ {slug:'asad',W:391,H:898,h:748,em:.59,brand:'LATTAFA',name:'Asad',sub:'',gender:'Masculino',notes:'',a0:-34,a1:30,glass:0,cap:[.72,.012],rim:.5},
+ {slug:'hawas-black',W:509,H:911,h:748,em:.52,brand:'RASASI',name:'Hawas Black',sub:'',gender:'Masculino',notes:'',a0:-32,a1:36,glass:0,cap:[.64,.03],rim:.5},
+ {slug:'cdn-intense',W:580,H:953,h:715,em:.47,brand:'ARMAF',name:'Club de Nuit',sub:'Intense Man',gender:'Masculino',notes:'',a0:-14,a1:42,glass:0,cap:[.70,.045],rim:.5}];
+// tempos da musica (117 BPM): cada perfume dura 8 batidas; a virada em 10,48 s cai na entrada do Hawas Black
+const FR=1/30, S=[2.3,6.4,10.5,14.6], SL=4.1, END=18.7, DUR=24, BND=[...S,END], DROP=S[2];
 const GOLD='#D4AF6A', IVORY='#F5F1E8';
 const PAL=[
  {base:'#050505',glow:'#C9A45C',acc:'#8A6A2F',kind:0,a:.30},
@@ -22,29 +23,24 @@ const back=x=>1+2.2*Math.pow(x-1,3)+1.2*Math.pow(x-1,2);
 const $=(h,p)=>{const e=document.createElement('div');e.innerHTML=h.trim();const n=e.firstChild;p&&p.appendChild(n);return n};
 const scenes=document.getElementById('scenes'), texts=document.getElementById('texts');
 
-// ===== RIG =====
+// ===== RIG 3D (malha real; o canvas de cada frasco e' redesenhado a cada quadro) =====
+const RES=1.25;
 function rig(cam,p,h,cx,by,row){
- const k=h/p.H, w=(p.W+48)*k, H=(p.H+48)*k, L=cx-w/2, T=by-(p.H+24)*k, o=`${w/2}px ${(p.H+24)*k}px`;
- const u=`assets/${p.slug}.png`, mk=`-webkit-mask-image:url(${u});mask-image:url(${u})`, r={p,k,w,H,h,row};
- const box=`left:${L}px;top:${T}px;width:${w}px;height:${H}px`;
- const fade=row?120:280, g=24*k;
- r.refl=$(`<div class="refl" data-layout-ignore style="left:${L}px;top:${by-g}px;width:${w}px;height:${H}px;filter:blur(2px);opacity:.22;-webkit-mask-image:linear-gradient(#000 ${g}px,transparent ${g+fade}px);mask-image:linear-gradient(#000 ${g}px,transparent ${g+fade}px)"><img src="${u}" alt="" style="width:100%;height:100%;display:block"></div>`,cam);
- r.rimg=r.refl.firstChild;
- r.sh=$(`<div class="shadow" data-layout-ignore style="left:${cx-(row?w*.42:210)}px;top:${by-(row?12:25)}px;width:${row?w*.84:420}px;height:${row?24:50}px;opacity:.45;filter:blur(${row?8:18}px)"></div>`,cam);
- r.el=$(`<div class="rig" data-layout-allow-overflow data-layout-allow-occlusion style="${box};transform-origin:${o}"><img src="${u}" alt="${p.name}"><div class="m rim" style="-webkit-mask-image:url(assets/${p.slug}-rim.png);mask-image:url(assets/${p.slug}-rim.png);background:linear-gradient(100deg,#F6D898,#D4AF6A 40%,#B98C42 60%,#F6D898)"></div><div class="m spec" style="${mk}"><i style="left:0;top:0;width:${row?34:60}px;height:100%;background:linear-gradient(90deg,rgba(255,255,255,0),#fff,rgba(255,255,255,0));opacity:.25"></i></div><div class="m sweep" style="${mk}"><i style="left:0;top:-20%;width:120px;height:140%;background:linear-gradient(90deg,rgba(255,255,255,0),#fff 40%,#D4AF6A 65%,rgba(212,175,106,0));opacity:.30"></i></div></div>`,cam);
- r.img=r.el.children[0];r.rim=r.el.children[1];r.spec=r.el.children[2].firstChild;r.sweep=r.el.children[3].firstChild;
- if(!row)r.spark=$(`<svg class="spark" data-layout-ignore viewBox="-12 -12 24 24" style="left:${w*0+24*k+p.W*k*p.cap[0]-12}px;top:${24*k+p.H*k*p.cap[1]-12}px;width:24px;height:24px"><path d="M0-12Q1.2-1.2 12 0Q1.2 1.2 0 12Q-1.2 1.2-12 0Q-1.2-1.2 0-12Z" fill="#FFF6DF"/></svg>`,r.el);
+ const g=GEO[p.slug],k=h/g.H,R=(p.slug==='cdn-intense'?300:p.slug==='hawas-black'?285:215)*k,w=Math.ceil(R*2.35/2)*2,H=Math.ceil(h*1.22/2)*2,bl=Math.round(h*1.11),L=cx-w/2,T=by-bl,rh=Math.round(h*(row?.40:.42)),r={p,k,w,H,h,row,bl,rh};
+ r.refl=$(`<canvas class="refl" data-layout-ignore width="${w/2}" height="${rh}" style="left:${L}px;top:${by-rh}px;width:${w}px;height:${rh*2}px;filter:blur(2px);opacity:.26;-webkit-mask-image:linear-gradient(#000 50%,transparent 96%);mask-image:linear-gradient(#000 50%,transparent 96%)"></canvas>`,cam);
+ r.sh=$(`<div class="shadow" data-layout-ignore style="left:${cx-(row?w*.36:215)}px;top:${by-(row?10:22)}px;width:${row?w*.72:430}px;height:${row?26:62}px;opacity:.5;filter:blur(${row?8:18}px)"></div>`,cam);
+ r.el=$(`<div class="rig" data-layout-allow-overflow data-layout-allow-occlusion style="left:${L}px;top:${T}px;width:${w}px;height:${H}px;transform-origin:${w/2}px ${bl}px"><canvas width="${Math.round(w*RES)}" height="${Math.round(H*RES)}"></canvas></div>`,cam);
+ r.x=r.el.firstChild.getContext('2d');r.rx=r.refl.getContext('2d');
+ if(!row)r.spark=$(`<svg class="spark" data-layout-ignore viewBox="-12 -12 24 24" style="left:${w/2+(p.cap[0]-.5)*p.W*k-12}px;top:${bl-h+p.cap[1]*h-12}px;width:24px;height:24px"><path d="M0-12Q1.2-1.2 12 0Q1.2 1.2 0 12Q-1.2 1.2-12 0Q-1.2-1.2 0-12Z" fill="#FFF6DF"/></svg>`,r.el);
  return r}
-function pose(r,ang,sc,y,op,extra){ // extra:{x,blur,lit,rim,phase,sweep}
- const e=extra||{}, ey=r.h*.4, tf=`translate(${e.x||0}px,${y-ey}px) perspective(1400px) translateY(${ey}px) rotateY(${ang}deg) scale(${sc})`;
- r.el.style.transform=tf; r.el.style.opacity=op; r.el.style.filter=e.blur?`blur(${e.blur}px)`:'none'; r.el.dataset.angle=ang.toFixed(3);
- r.img.style.filter=e.lit!=null&&e.lit<1?`brightness(${e.lit})`:'none'; r.rim.style.opacity=e.rim!=null?e.rim:r.p.rim;
- r.refl.style.opacity=.22*op*(e.lit!=null?Math.max(e.lit,.35):1);
- r.rimg.style.transformOrigin='50% 50%';
- r.rimg.style.transform=`translate(${e.x||0}px,${y*-.6}px) perspective(1400px) rotateY(${ang}deg) scale(1,-1)`;
- r.sh.style.opacity=.45*op;
- const sw=r.row?34:60, n=cl(-ang/12,-1.2,1.2); r.spec.style.transform=`translateX(${r.w/2-sw/2+n*r.w*.62}px)`; r.spec.style.opacity=.25*(e.lit!=null?e.lit:1);
- const q=e.sweep==null?-1:e.sweep; r.sweep.style.opacity=q>0&&q<1?.30:0; r.sweep.style.transform=`translateX(${-240+cl(q)*(r.w+360)}px) skewX(-18deg)`;
+function pose(r,ang,sc,y,op,e){ // e:{x,lit,rim,vel(graus/s)}
+ const blur=Math.abs(e.vel||0)/60, ns=blur<2.2?1:blur<7?4:8, o={lit:e.lit,rim:e.rim,samples:ns,dang:Math.min(blur,18)};
+ r.el.style.transform=`translate(${e.x||0}px,${y}px) scale(${sc})`;r.el.style.opacity=op;r.el.dataset.angle=ang.toFixed(3);r.el.dataset.vel=(e.vel||0).toFixed(1);
+ r.refl.style.opacity=.26*op;r.refl.style.transform=`translate(${e.x||0}px,${-y*.6}px)`;r.sh.style.opacity=.5*op;r.sh.style.transform=`translateX(${e.x||0}px)`;
+ if(op<=0)return;
+ Bottle3D.draw(r.x,r.p.slug,r.x.canvas.width,r.x.canvas.height,r.k*RES,r.bl*RES,ang,o);
+ // reflexo: a mesma malha espelhada no piso, meia resolucao na horizontal e na vertical
+ Bottle3D.draw(r.rx,r.p.slug,r.w/2,r.rh,r.k*.5,r.rh/2,ang,{...o,samples:ns>1?4:1,mir:1});
 }
 // ===== PÓDIO (gira de verdade: 12 raios + brilho cônico, 0,25 volta/s) =====
 function podium(cam){const c=$(`<canvas class="pod" data-layout-ignore width="720" height="300" style="left:180px;top:1240px"></canvas>`,cam);return c.getContext('2d')}
@@ -137,30 +133,33 @@ const c0=(e,o)=>{e.style.opacity=o};
 
 // ===== DESENHO DO QUADRO t =====
 const bg=[...Array(6)].map(()=>({z:1,k:1,r:[800,0,520]}));
+const spin=(t,d,A)=>{const x=cl(t/d);return A*Math.pow(1-x,3.2)}; // giro de entrada: rapido e desacelera
+const num=(f,t)=>(f(t+FR/2)-f(t-FR/2))/FR;
 function drawRow(i,t,hook){const s=SC[i];
- const cam=hook?1+.06*pr(t,.6,S[0]-.6):1+.02*pr(t,0,DUR-END);s.cam.style.transformOrigin='540px 960px';s.cam.style.transform=`scale(${cam})`;
- s.rigs.forEach((r,j)=>{const a=6*sin(2*PI*(t-j*.25)/4),q=hook?1:out3(pr(t,j*.06-.13,.6));
-  let ex={lit:hook?.12:1,rim:hook?.95:.42},op=q,ang=a;
-  if(hook){const o=pr(t,S[0]-10*FR,6*FR);if(o>0){ang=a+(14-a)*o;ex.x=-80*o;ex.blur=6*o;op=1-o}}
-  pose(r,ang,1,hook?0:40*(1-q),op,ex)});
+ const cam=hook?1+.06*pr(t,.4,S[0]-.4):1+.03*pr(t,0,DUR-END);s.cam.style.transformOrigin='540px 960px';s.cam.style.transform=`scale(${cam})`;
+ s.rigs.forEach((r,j)=>{const q=hook?1:out3(pr(t,j*.08-.15,.5));
+  const f=hook?x=>-46+36*x+j*9+190*Math.pow(pr(x,S[0]-.5,.5),2.4):x=>(j===3?14:0)+18*sin(2*PI*(x-j*.35)/4.1)-spin(x-j*.08+.15,1.5,360);
+  const ex={lit:hook?.13+.25*pr(t,1.2,1):1,rim:hook?.8:.05,vel:num(f,t)};let op=q;
+  if(hook)op=1-pr(t,S[0]-4*FR,4*FR);
+  pose(r,f(t),1,hook?0:46*(1-q),op,ex)});
  bg[i]={z:cam,k:hook?1:.6+.4*pr(t,0,.6),r:[930,hook?.75:.85,640]}}
-function drawPerf(i,t){const s=SC[i],p=s.p,push=1+.04*cl(t/4);
+function drawPerf(i,t){const s=SC[i],p=s.p,push=1+.04*cl(t/SL);
  const up=io2(pr(t,1.6,.4)),dn=io2(pr(t,2.4,.3)),mac=up-dn; // sobe .30-.40, segura .40, volta
- const br=1+.025*(1-Math.cos(2*PI*t/4))/2, cam=Math.min(push+(1.22/br-push)*mac,1.22/br);
+ const br=1+.025*(1-Math.cos(2*PI*t/SL))/2, cam=Math.min(push+(1.22/br-push)*mac,1.22/br);
  s.cam.style.transform=`scale(${cam})`;s.el.dataset.zoom=(cam*br).toFixed(4);
- const mid=(p.amp[0]+p.amp[1])/2,A=(p.amp[1]-p.amp[0])/2,sw=x=>mid+A*sin(2*PI*(x-1.4)/4)*1-mid*Math.cos(2*PI*(x-1.4)/4)*1; let a=cl(sw(t),p.amp[0],p.amp[1]);
- const q=out3(pr(t,-5*FR,.5+5*FR)),o=pr(t,4-10*FR,6*FR);let ex={sweep:t>=2.8&&t<3.5?(t-2.8)/.7:-1},op=q*(1-o);
- if(o>0){a=a+(14-a)*o;ex.x=-80*o;ex.blur=6*o}
- pose(s.rig,a,br,60*(1-q),op,ex);
+ // volta completa na entrada, virada lenta passando de frente no zoom, e saida acelerando
+ const f=x=>p.a0+(p.a1-p.a0)*cl(x/SL)-spin(x+.17,1.55,i===3?720:360)+150*Math.pow(pr(x,SL-.45,.45),2.6);
+ const a=f(t),q=out3(pr(t,-5*FR,.4)),o=pr(t,SL-5*FR,5*FR),op=q*(1-o);
+ pose(s.rig,a,br,60*(1-q),op,{rim:.06,vel:num(f,t)});
  const k=pr(t,3.38,.3);s.rig.spark.style.opacity=k>0&&k<1?sin(PI*k):0;s.rig.spark.style.transform=`rotate(${k*45}deg) scale(${.4+.6*sin(PI*k)})`;
  drawPod(s.pod,p.glass,t);
- const of=1-pr(t,4-10*FR,.2);
+ const of=1-pr(t,SL-10*FR,.2);
  s.brand.style.clipPath=`inset(-20px ${100-100*pr(t,.4,.4)}% -20px 0)`;c0(s.brand,of);
  [...s.name.children].forEach((b,j)=>{const x=out3(pr(t,.55+j*.03,.5));b.style.opacity=x*of;b.style.transform=`translateY(${12*(1-x)}px)`});
  if(s.sub)c0(s.sub,pr(t,.7,.3)*of);
  if(s.gen)c0(s.gen,pr(t,.8,.3)*of*(1-pr(t,1.55,.15)+pr(t,2.62,.15)));
  const g=pr(t,.95,.25);c0(s.pill,g*of);s.pill.style.transform=`scale(${.9+.1*back(g)})`;
- bg[i]={z:cam,k:.55+.45*pr(t,0,.5),r:[1340-p.h*.55,.95*(.6+.4*pr(t,0,.5)),520]}}
+ const hit=i===3?Math.exp(-t*3.2):0;bg[i]={z:cam,k:.55+.45*pr(t,0,.5)+.9*hit,r:[1340-p.h*.55,.95*(.6+.4*pr(t,0,.5)),520]}}
 const NX=.6,NY=-.8;
 function half(p,after){const n=[-NY,NX],a=[540+NX*p,960+NY*p],d=after?6000:-6000,q=(k,m)=>`${a[0]+n[0]*k+NX*m}px ${a[1]+n[1]*k+NY*m}px`;return`polygon(${q(-4000,0)},${q(4000,0)},${q(4000,d)},${q(-4000,d)})`}
 function streak(e,p,o){e.style.opacity=o;e.style.transform=`translate(${NX*p}px,${NY*p}px) rotate(${Math.atan2(NX,-NY)}rad)`}
@@ -185,5 +184,6 @@ function draw(t){
 window.__draw=draw;
 const st={_t:0,get t(){return this._t},set t(v){this._t=v;draw(v)}};
 const tl=gsap.timeline({paused:true});tl.to(st,{t:DUR,duration:DUR,ease:'none'},0);
-draw(0);window.__timelines=window.__timelines||{};window.__timelines.main=tl;
+window.__ready=(async()=>{const I={};await Promise.all(P.map(async p=>{const m=I[p.slug]=new Image();m.src='assets/'+GEO[p.slug].tex;await m.decode()}));await Bottle3D.load(I);draw(0);
+ window.__timelines=window.__timelines||{};window.__timelines.main=tl})();
 })();
