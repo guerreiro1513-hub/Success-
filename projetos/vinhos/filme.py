@@ -9,7 +9,7 @@ PL={'p1':('taca',0,96,((-.75,-7.4,2.35),(.0,0,1.62)),((-.1,-6.1,1.95),(.02,0,1.5
  'p4':('zapata',282,366,((.80,-4.95,1.95),(.03,-.1,1.72)),((.25,-4.5,1.55),(0,-.2,1.36)),80,1.6),
  'p5':('zapata',366,462,((-1.0,-9.4,2.0),(.12,0,1.95)),((.15,-10.4,2.2),(.10,0,1.98)),70,1.1),
  'p6':('final',462,600,((-.55,-10.2,2.0),(0,0,1.92)),((.12,-11.4,2.2),(0,0,1.95)),66,1.2)}
-def quadros(p): a,b=PL[p][1:3]; return sorted(set(list(range(a,b,PASSO))+[b-1]))
+def quadros(p): a,b=PL[p][1:3]; return sorted(set(list(range(a,b,3 if p=='p1' else PASSO))+[b-1]))  # taca de perto: vidro pede o dobro
 def suave(u): return u*u*(3-2*u)
 def camera(p,x):
     """posicao e alvo da camera no quadro x"""

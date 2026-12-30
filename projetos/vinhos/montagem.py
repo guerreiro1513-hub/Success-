@@ -25,7 +25,7 @@ def sombra(k):
         if y<700: a=max(a,min(1,max(0,(k-i+4)/16)),0) if i-4<=k<f else a
     for (i,f,y,*_) in T:
         if y<700 and i-4<=k<f and f<N: a=min(a,(f-k)/8)
-    return 1-.42*a*np.exp(-(((yy-345)/215)**2))[...,None] if a>0 else 1
+    return 1-.32*a*np.exp(-(((yy-345)/215)**2))[...,None] if a>0 else 1
 def le(p): return cv2.imread(p)[...,::-1].copy()
 GX,GY=np.meshgrid(np.arange(W,dtype=np.float32),np.arange(H,dtype=np.float32))
 def pos3d(k):
@@ -43,7 +43,7 @@ def meio(p,A,B,a,b,k):
     t=(k-a)/(b-a); Pt=pos3d(k); IA,ca=leva(A,pos3d(a),Pt,base(p,a)); IB,cb=leva(B,pos3d(b),Pt,base(p,b))
     # sobra: reflexos andam diferente da superficie; alinha com fluxo pequeno e suave
     ga,gb=[cv2.cvtColor(np.clip(i,0,255).astype(np.uint8),cv2.COLOR_RGB2GRAY) for i in(IA,IB)]; d=cv2.DISOpticalFlow_create(cv2.DISOPTICAL_FLOW_PRESET_FAST); w=np.minimum(ca,cb)
-    f=cv2.GaussianBlur(np.clip(d.calc(ga,gb,None),-14,14),(0,0),2)*w[...,None]; g=cv2.GaussianBlur(np.clip(d.calc(gb,ga,None),-14,14),(0,0),2)*w[...,None]
+    f=cv2.GaussianBlur(np.clip(d.calc(ga,gb,None),-14,14),(0,0),3)*w[...,None]; g=cv2.GaussianBlur(np.clip(d.calc(gb,ga,None),-14,14),(0,0),3)*w[...,None]
     IA=cv2.remap(IA,GX-t*f[...,0],GY-t*f[...,1],cv2.INTER_LINEAR,borderMode=cv2.BORDER_REPLICATE); IB=cv2.remap(IB,GX-(1-t)*g[...,0],GY-(1-t)*g[...,1],cv2.INTER_LINEAR,borderMode=cv2.BORDER_REPLICATE)
     u=(1-t)*(ca+.004); v=t*(cb+.004); R=(IA*u[...,None]+IB*v[...,None])/(u+v)[...,None]
     # escondido nos dois: preenche com a vizinhanca valida; contorno: mediana + leve suavizacao
@@ -51,7 +51,7 @@ def meio(p,A,B,a,b,k):
     C,fw=base(p,k)[:2]; z=((Pt-C.astype(np.float32))@fw.astype(np.float32)); K=np.ones((3,3)); q=((cv2.dilate(z,K)-cv2.erode(z,K))/z>.02).astype(np.float32); q=np.clip(cv2.GaussianBlur(cv2.dilate(q,K),(0,0),1)*1.3,0,1)[...,None]
     M=cv2.GaussianBlur(cv2.medianBlur(np.clip(R,0,255).astype(np.uint8),5),(0,0),.7).astype(np.float32); return R*(1-q)+M*q
 def acaba(x,k):
-    x=x*VIN*sombra(k)
+    y=x.max(2,keepdims=True)/255; x=x*((1-np.exp(-.95*y))/(1-np.exp(-.95))+1e-4)/(y+1e-4)*np.array([1.0,.965,.96],np.float32); x=x*VIN*sombra(k)
     for (i,f,y,tx,fn,sz,sp,c),(m,sh,cor,tw) in zip(T,LN):
         if not i<=k<f: continue
         a=suave(min(1,(k-i+1)/16)); a*=1 if f==N else suave(min(1,(f-k)/8)); dy=int(round(14*(1-suave(min(1,(k-i+1)/20))))); y0=int(y-sz+dy); s=slice(y0,y0+m.shape[0]); r=x[s]; r=r*(1-.55*a*sh[...,None]); x[s]=r*(1-a*m[...,None])+cor*a*m[...,None]
