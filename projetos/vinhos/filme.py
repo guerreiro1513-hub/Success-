@@ -11,6 +11,9 @@ PL={'p1':('taca',0,96,((-.75,-7.4,2.35),(.0,0,1.62)),((-.1,-6.1,1.95),(.02,0,1.5
  'p6':('final',462,600,((-.55,-10.2,2.0),(0,0,1.92)),((.12,-11.4,2.2),(0,0,1.95)),66,1.2)}
 def quadros(p): a,b=PL[p][1:3]; return sorted(set(list(range(a,b,PASSO))+[b-1]))
 def suave(u): return u*u*(3-2*u)
+def camera(p,x):
+    """posicao e alvo da camera no quadro x"""
+    a,b,A,B=PL[p][1:5]; u=(x-a)/(b-1-a); v=.35*u+.65*suave(u); return tuple([m+(n-m)*v for m,n in zip(A[i],B[i])] for i in(0,1))
 if __name__=='__main__':
     from adega import *
     out,w,h,spp,sel=sys.argv[1],int(sys.argv[2]),int(sys.argv[3]),int(sys.argv[4]),sys.argv[5]; os.makedirs(out,exist_ok=True)

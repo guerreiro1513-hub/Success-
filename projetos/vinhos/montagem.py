@@ -2,12 +2,12 @@
 uso: montagem.py <quadros> <saida.mp4|pasta/> [q1,q2,...]"""
 import sys,os,subprocess,numpy as np,cv2
 from PIL import Image,ImageDraw,ImageFont,ImageFilter
-from filme import PL,quadros,FPS,suave
+from filme import PL,quadros,FPS,suave,camera
 D=os.path.dirname(os.path.abspath(__file__)); W,H,N=1080,1920,600; cv2.setNumThreads(2)
 F=lambda n,s:ImageFont.truetype(f'{D}/fontes/{n}.ttf',s); SER='cormorant-garamond-latin-600-normal'; ITA='cormorant-garamond-latin-600-italic'; SAN='montserrat-latin-500-normal'
 OURO=(226,192,132); CREME=(250,241,224)
 # (inicio, fim, y central, texto, fonte, tamanho, espaco entre letras, cor)
-T=[(12,92,300,'Vinhos argentinos',SER,104,1,CREME),(20,92,392,'PARA MOMENTOS ESPECIAIS',SAN,30,8,OURO),
+T=[(10,64,205,'Vinhos argentinos',SER,92,1,CREME),
  (200,279,262,'D.V. Catena',SER,120,1,CREME),(208,279,366,'CABERNET  ·  MALBEC',SAN,33,9,OURO),(216,279,424,'Argentina',ITA,46,1,CREME),
  (380,459,262,'Angelica Zapata',SER,118,1,CREME),(388,459,366,'MALBEC',SAN,33,11,OURO),(396,459,424,'Argentina',ITA,46,1,CREME),
  (476,600,278,'D.V. Catena',SER,92,1,CREME),(484,600,356,'&',ITA,56,0,OURO),(490,600,438,'Angelica Zapata',SER,92,1,CREME),
@@ -27,11 +27,29 @@ def sombra(k):
         if y<700 and i-4<=k<f and f<N: a=min(a,(f-k)/8)
     return 1-.42*a*np.exp(-(((yy-345)/215)**2))[...,None] if a>0 else 1
 def le(p): return cv2.imread(p)[...,::-1].copy()
-def fluxo(a,b):
-    g=[cv2.createCLAHE(3,(8,8)).apply(cv2.cvtColor(x,cv2.COLOR_RGB2GRAY)) for x in(a,b)]; d=cv2.DISOpticalFlow_create(cv2.DISOPTICAL_FLOW_PRESET_MEDIUM); d.setFinestScale(1); return d.calc(g[0],g[1],None),d.calc(g[1],g[0],None)
 GX,GY=np.meshgrid(np.arange(W,dtype=np.float32),np.arange(H,dtype=np.float32))
-def meio(a,b,fab,fba,t):
-    A=cv2.remap(a,GX-t*fab[...,0],GY-t*fab[...,1],cv2.INTER_CUBIC,borderMode=cv2.BORDER_REPLICATE).astype(np.float32); B=cv2.remap(b,GX-(1-t)*fba[...,0],GY-(1-t)*fba[...,1],cv2.INTER_CUBIC,borderMode=cv2.BORDER_REPLICATE).astype(np.float32); return A*(1-t)+B*t
+def pos3d(k):
+    import OpenEXR
+    c=OpenEXR.File(f'{PD}/{k:04d}.exr').channels(); v=c['RGB'].pixels if 'RGB' in c else np.stack([c[z].pixels for z in 'RGB'],-1); return v.astype(np.float32)-100
+def base(p,k):
+    C,T=map(np.array,camera(p,k)); f=T-C; f/=np.linalg.norm(f); r=np.cross(f,[0,0,1]); r/=np.linalg.norm(r); return C,f,r,np.cross(r,f),PL[p][5]/36*H
+def proj(P,cm):
+    C,f,r,u,k=cm; d=P-C.astype(np.float32); z=d@f.astype(np.float32); return (W/2-.5+k*(d@r.astype(np.float32))/z).astype(np.float32),(H/2-.5-k*(d@u.astype(np.float32))/z).astype(np.float32),z
+def leva(img,Pk,Pt,cm):
+    """traz o quadro-chave para o instante t pela geometria; confianca 0 onde o ponto estava escondido"""
+    x,y,z=proj(Pt,cm); I=cv2.remap(img,x,y,cv2.INTER_CUBIC,borderMode=cv2.BORDER_REPLICATE).astype(np.float32); Q=cv2.remap(Pk,x,y,cv2.INTER_NEAREST,borderMode=cv2.BORDER_REPLICATE)
+    e=np.abs((Q-cm[0].astype(np.float32))@cm[1].astype(np.float32)-z)/z; fora=(x<0)|(y<0)|(x>W-1)|(y>H-1); c=np.where((e<.012)&~fora,1,0).astype(np.float32); return I,cv2.blur(cv2.erode(c,np.ones((3,3))),(3,3))
+def meio(p,A,B,a,b,k):
+    t=(k-a)/(b-a); Pt=pos3d(k); IA,ca=leva(A,pos3d(a),Pt,base(p,a)); IB,cb=leva(B,pos3d(b),Pt,base(p,b))
+    # sobra: reflexos andam diferente da superficie; alinha com fluxo pequeno e suave
+    ga,gb=[cv2.cvtColor(np.clip(i,0,255).astype(np.uint8),cv2.COLOR_RGB2GRAY) for i in(IA,IB)]; d=cv2.DISOpticalFlow_create(cv2.DISOPTICAL_FLOW_PRESET_FAST); w=np.minimum(ca,cb)
+    f=cv2.GaussianBlur(np.clip(d.calc(ga,gb,None),-14,14),(0,0),2)*w[...,None]; g=cv2.GaussianBlur(np.clip(d.calc(gb,ga,None),-14,14),(0,0),2)*w[...,None]
+    IA=cv2.remap(IA,GX-t*f[...,0],GY-t*f[...,1],cv2.INTER_LINEAR,borderMode=cv2.BORDER_REPLICATE); IB=cv2.remap(IB,GX-(1-t)*g[...,0],GY-(1-t)*g[...,1],cv2.INTER_LINEAR,borderMode=cv2.BORDER_REPLICATE)
+    u=(1-t)*(ca+.004); v=t*(cb+.004); R=(IA*u[...,None]+IB*v[...,None])/(u+v)[...,None]
+    # escondido nos dois: preenche com a vizinhanca valida; contorno: mediana + leve suavizacao
+    c=np.maximum(ca,cb); n=cv2.GaussianBlur(c,(0,0),3); f=cv2.GaussianBlur(R*c[...,None],(0,0),3)/(n[...,None]+1e-4); m=((1-np.clip(c*1.6,0,1))*np.clip(n*8,0,1))[...,None]; R=R*(1-m)+f*m
+    C,fw=base(p,k)[:2]; z=((Pt-C.astype(np.float32))@fw.astype(np.float32)); K=np.ones((3,3)); q=((cv2.dilate(z,K)-cv2.erode(z,K))/z>.02).astype(np.float32); q=np.clip(cv2.GaussianBlur(cv2.dilate(q,K),(0,0),1)*1.3,0,1)[...,None]
+    M=cv2.GaussianBlur(cv2.medianBlur(np.clip(R,0,255).astype(np.uint8),5),(0,0),.7).astype(np.float32); return R*(1-q)+M*q
 def acaba(x,k):
     x=x*VIN*sombra(k)
     for (i,f,y,tx,fn,sz,sp,c),(m,sh,cor,tw) in zip(T,LN):
@@ -42,6 +60,7 @@ def acaba(x,k):
     if k>=N-12: x=x*suave((N-1-k)/12)
     return np.clip(x,0,255).astype(np.uint8)
 def main(q,out,sel=None):
+    global PD; PD=q.rstrip('/')+'/../p'
     if sel is None: ff=subprocess.Popen(['ffmpeg','-y','-loglevel','error','-f','rawvideo','-pix_fmt','rgb24','-s',f'{W}x{H}','-r',str(FPS),'-i','-','-c:v','libx264','-preset','medium','-crf','15','-pix_fmt','yuv420p','-colorspace','bt709','-color_primaries','bt709','-color_trc','bt709','-vf','scale=out_color_matrix=bt709',out],stdin=subprocess.PIPE)
     else: os.makedirs(out,exist_ok=True)
     for p in PL:
@@ -50,9 +69,9 @@ def main(q,out,sel=None):
             r=[k for k in range(a,b+(b==ks[-1])) if sel is None or k in sel]
             if not r or not all(os.path.exists(f'{q}/{z:04d}.png') for z in(a,b)): 
                 assert sel is not None or not r; continue
-            A,B=le(f'{q}/{a:04d}.png'),le(f'{q}/{b:04d}.png'); fl=fluxo(A,B) if any(a<k<b for k in r) else (0,0)
+            A,B=le(f'{q}/{a:04d}.png'),le(f'{q}/{b:04d}.png')
             for k in r:
-                x=A.astype(np.float32) if k==a else B.astype(np.float32) if k==b else meio(A,B,*fl,(k-a)/(b-a)); x=acaba(x,k)
+                x=A.astype(np.float32) if k==a else B.astype(np.float32) if k==b else meio(p,A,B,a,b,k); x=acaba(x,k)
                 if sel is None: ff.stdin.write(x.tobytes())
                 else: Image.fromarray(x).save(f'{out}/m{k:04d}.jpg',quality=92)
     if sel is None: ff.stdin.close(); assert ff.wait()==0
