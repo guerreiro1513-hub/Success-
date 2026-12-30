@@ -10,8 +10,8 @@ OURO=(226,192,132); CREME=(250,241,224)
 T=[(10,64,205,'Vinhos argentinos',SER,92,1,CREME),
  (200,279,262,'D.V. Catena',SER,120,1,CREME),(208,279,366,'CABERNET  ·  MALBEC',SAN,33,9,OURO),(216,279,424,'Argentina',ITA,46,1,CREME),
  (380,459,262,'Angelica Zapata',SER,118,1,CREME),(388,459,366,'MALBEC',SAN,33,11,OURO),(396,459,424,'Argentina',ITA,46,1,CREME),
- (476,600,278,'D.V. Catena',SER,92,1,CREME),(484,600,356,'&',ITA,56,0,OURO),(490,600,438,'Angelica Zapata',SER,92,1,CREME),
- (500,600,1528,'VENDA PROIBIDA PARA MENORES DE 18 ANOS',SAN,28,2,CREME),(500,600,1580,'BEBA COM MODERAÇÃO',SAN,28,4,CREME)]
+ (476,600,196,'D.V. Catena',SER,88,1,CREME),(484,600,264,'&',ITA,46,0,OURO),(490,600,334,'Angelica Zapata',SER,88,1,CREME),
+ (504,600,440,'VENDA PROIBIDA PARA MENORES DE 18 ANOS',SAN,31,1.5,CREME),(504,600,490,'BEBA COM MODERAÇÃO',SAN,31,3,CREME)]
 def linha(tx,fn,sz,sp,cor):
     f=F(fn,sz); w=[f.getlength(c)+sp for c in tx]; tw=sum(w)-sp; assert tw<W-150,(tx,tw); im=Image.new('L',(W,sz*2),0); d=ImageDraw.Draw(im); x=(W-tw)/2
     for i,c in enumerate(tx): d.text((x+sum(w[:i]),sz),c,255,font=f,anchor='lm')
