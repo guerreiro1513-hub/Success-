@@ -219,7 +219,23 @@ def png_texto(spec, base, w, h, seg):
                fill=TEAL + (225,), width=max(1, int(2 * esc)))
         y += int(42 * esc)
 
-    if estilo in ("pergunta", "cta"):
+    if estilo == "cta":
+        # uma linha, sans 46px; "WhatsApp" na cor da marca
+        fq = fo("InstrumentSans-Bold", int(46 * esc))
+        ln = linhas[0]
+        larg = d.textlength(ln, font=fq)
+        x = (w - larg) / 2
+        alvo = "WhatsApp"
+        i = ln.find(alvo)
+        partes = ([(ln[:i], OSSO), (alvo, TEAL), (ln[i + len(alvo):], OSSO)]
+                  if i >= 0 else [(ln, OSSO)])
+        for txt, cor in partes:
+            if not txt:
+                continue
+            d.text((x, y), txt, font=fq, fill=cor + (255,))
+            x += d.textlength(txt, font=fq)
+        y += int(46 * 1.15 * esc)
+    elif estilo == "pergunta":
         fq = fo(TIPO["pergunta"][0], int(TIPO["pergunta"][1] * esc))
         corpo = _quebra(d, linhas[0], fq, max_larg)
         for ln in corpo:
@@ -243,13 +259,18 @@ def png_texto(spec, base, w, h, seg):
             t = linhas[1].upper()
             _tracked(d, (w - _larg_tracked(d, t, fa, tr)) / 2, y, t, fa, TEAL_CLARO + (255,), tr)
 
+    if spec.get("ancora_y"):
+        pass
     if spec.get("seta"):
         cx, cy = w / 2, y + int(26 * esc)
-        lado = int(15 * esc)
+        lado = int(12 * esc)
         d.polygon([(cx - lado, cy), (cx + lado, cy), (cx, cy + lado)], fill=TEAL + (255,))
         y += int(50 * esc)
 
-    if baixo:
+    if spec.get("ancora_y"):                      # fundo do bloco nesta linha
+        alvo = int(spec["ancora_y"] * esc)
+        cam = ImageChops.offset(cam, 0, int(alvo - y))
+    elif baixo:
         alt_bloco = y - (seg["topo"] + int(70 * esc))
         desloc = (h - seg["base"] - int(70 * esc)) - alt_bloco - (seg["topo"] + int(70 * esc))
         cam = ImageChops.offset(cam, 0, int(desloc))
@@ -390,7 +411,7 @@ def png_nome(spec, base, w, h, seg):
     f_pap = fo("InstrumentSans-Regular", int(28 * esc))
 
     # empilhado de baixo pra cima: filete, função, prenome, sobrenome
-    y_sob = h - seg["base"] - int(150 * esc)
+    y_sob = int(962 * esc)        # bloco termina em y~1080, acima da legenda (y 1240)
     y_pre = y_sob - int(76 * esc)
     y_pap = y_pre - int(52 * esc)
     y_fil = y_pap - int(30 * esc)
