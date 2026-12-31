@@ -17,6 +17,11 @@ def amostra(t,u,v,m):
     if c.sum()<50: return None
     sy=.40*float(np.median(gy[c])); sx=.40*float(np.percentile(gx[c],10)); N=[cv2.GaussianBlur(t,(0,0),sigmaX=max(.3,sx*q),sigmaY=max(.3,sy)) for q in(1,2,4)]; L=np.clip(np.log2(np.maximum(np.where(c,gx,0),1e-3)*.40/max(sx,1e-3)),0,2); L=np.where(c,L,2)
     R=[cv2.remap(n,X,Y,cv2.INTER_CUBIC,borderMode=cv2.BORDER_REPLICATE) for n in N]; f=L[...,None]; return np.where(f<1,R[0]*(1-f)+R[1]*f,R[1]*(2-f)+R[2]*(f-1)).astype(np.float32)
+def mascara(P,p):
+    m=np.zeros(P.shape[:2],bool)
+    for b,cx,cy in LOC.get(p,()):
+        g=json.load(open(f'{D}/geo_{b}.json')); x,y,z=P[...,0]-cx,P[...,1]-cy,P[...,2]; r=np.hypot(x,y); m|=(np.abs(r-g['R'])<.0028)&(y<0)&(z>g['z0']-.001)&(z<g['z1']+.001)&(x/r>max(g['A'],-.985)-.004)&(x/r<min(g['B'],.985)+.004)
+    return m
 def aplica(img,P,p):
     for b,cx,cy in LOC.get(p,()):
         g=json.load(open(f'{D}/geo_{b}.json')); x,y,z=P[...,0]-cx,P[...,1]-cy,P[...,2]; r=np.hypot(x,y); m=(np.abs(r-g['R'])<.0028)&(y<0)&(z>g['z0']-.001)&(z<g['z1']+.001)&(x/r>max(g['A'],-.985)-.004)&(x/r<min(g['B'],.985)+.004)
@@ -29,4 +34,5 @@ def aplica(img,P,p):
         def bl(t): t=cv2.copyMakeBorder(t,int(sy*2),int(sy*2),0,0,cv2.BORDER_CONSTANT,value=0); t=cv2.GaussianBlur(t,(0,0),sigmaX=sx,sigmaY=sy)+.01*cv2.GaussianBlur(t,(0,0),sigmaX=sx*4,sigmaY=sy); return t[int(sy*2):-int(sy*2)]
         luz=bl(I*w[...,None])/(bl(w)[...,None]+1e-6)
         tom=(cn/cn.max())/(cv_/cv_.max()); o=luz*tom**.7*np.clip(new,0,1.2)**1.08; a=np.where(m,np.clip(cv2.blur(m.astype(np.float32),(3,3))*1.5-.5,.35,1),0)[...,None]; img[s]=I*(1-a)+np.clip(o,0,255)*a
+        J=img[s]; e=cv2.dilate(m.astype(np.uint8),np.ones((3,3)))-cv2.erode(m.astype(np.uint8),np.ones((3,3))); e=cv2.blur(e.astype(np.float32),(3,3))[...,None]; img[s]=J*(1-e)+cv2.GaussianBlur(J,(0,0),.9)*e   # borda sem degrau
     return img

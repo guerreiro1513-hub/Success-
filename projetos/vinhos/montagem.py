@@ -2,7 +2,7 @@
 uso: montagem.py <quadros> <saida.mp4|pasta/> [q1,q2,...]"""
 import sys,os,subprocess,numpy as np,cv2
 from PIL import Image,ImageDraw,ImageFont,ImageFilter
-from rotulo_nitido import aplica
+from rotulo_nitido import aplica,mascara
 from filme import PL,quadros,FPS,suave,camera
 D=os.path.dirname(os.path.abspath(__file__)); W,H,N=1080,1920,456; cv2.setNumThreads(1)
 F=lambda n,s:ImageFont.truetype(f'{D}/fontes/{n}.ttf',s); SER='cormorant-garamond-latin-600-normal'; ITA='cormorant-garamond-latin-600-italic'; SAN='montserrat-latin-500-normal'
@@ -12,7 +12,7 @@ TL={'p1':(0,60,42,95),'p2':(60,132,100,185),'p3':(132,204,192,270),'p4':(204,276
 def cena(p,k): a,b,c,d=TL[p]; x=c+(k-a)*(d-c)/(b-1-a); return int(round(x)) if abs(x-round(x))<1e-6 else x
 nome=lambda x:f'{x:04d}' if isinstance(x,int) else f'{x:08.3f}'
 # (inicio, fim, y central, texto, fonte, tamanho, espaco entre letras, cor)
-T=[(4,56,205,'Vinhos argentinos',SER,92,1,CREME),
+T=[(4,56,158,'Vinhos argentinos',SER,92,1,CREME),
  (136,202,262,'D.V. Catena',SER,120,1,CREME),(140,202,366,'CABERNET  ·  MALBEC',SAN,33,9,OURO),(144,202,424,'Argentina',ITA,46,1,CREME),
  (280,346,262,'Angelica Zapata',SER,118,1,CREME),(286,346,372,'Argentina',ITA,50,1,CREME),
  (352,N,196,'D.V. Catena',SER,88,1,CREME),(356,N,264,'&',ITA,46,0,OURO),(360,N,334,'Angelica Zapata',SER,88,1,CREME),
@@ -54,15 +54,21 @@ def leva(img,Pk,Pt,cm,zf=None):
     return I,c
 def meio(p,A,B,a,b,k):
     t=(k-a)/(b-a); Pt=pos3d(k); zf=lambda q:-camera(p,q)[0][1] if p in('p2','p4') else None; IA,ca=leva(A,pos3d(a),Pt,base(p,a),zf(a)); IB,cb=leva(B,pos3d(b),Pt,base(p,b),zf(b))
+    # papel do rotulo nao vaza para o vidro/fundo ao lado: descarta origem que encosta no rotulo quando o destino esta fora dele
+    Lt=mascara(Pt,p);
+    if Lt.any():
+        for z,cc in((a,ca),(b,cb)):
+            Pz=pos3d(z); X,Y,_=proj(Pt,base(p,z)); lz=cv2.dilate(mascara(Pz,p).astype(np.uint8),np.ones((3,3))); cc[(cv2.remap(lz,X,Y,cv2.INTER_NEAREST,borderMode=cv2.BORDER_REPLICATE)>0)&~Lt]=0
+    calmo=1-cv2.blur((cv2.dilate(Lt.astype(np.uint8),np.ones((9,41)))>0).astype(np.float32),(9,9))
     # sobra: reflexos andam diferente da superficie; alinha com fluxo pequeno e suave
-    ga,gb=[cv2.cvtColor(np.clip(i,0,255).astype(np.uint8),cv2.COLOR_RGB2GRAY) for i in(IA,IB)]; d=cv2.DISOpticalFlow_create(cv2.DISOPTICAL_FLOW_PRESET_FAST); w=np.minimum(ca,cb)
+    ga,gb=[cv2.cvtColor(np.clip(i,0,255).astype(np.uint8),cv2.COLOR_RGB2GRAY) for i in(IA,IB)]; d=cv2.DISOpticalFlow_create(cv2.DISOPTICAL_FLOW_PRESET_FAST); w=np.minimum(ca,cb)*calmo
     f=cv2.GaussianBlur(np.clip(d.calc(ga,gb,None),-14,14),(0,0),3)*w[...,None]; g=cv2.GaussianBlur(np.clip(d.calc(gb,ga,None),-14,14),(0,0),3)*w[...,None]
     IA=cv2.remap(IA,GX-t*f[...,0],GY-t*f[...,1],cv2.INTER_LINEAR,borderMode=cv2.BORDER_REPLICATE); IB=cv2.remap(IB,GX-(1-t)*g[...,0],GY-(1-t)*g[...,1],cv2.INTER_LINEAR,borderMode=cv2.BORDER_REPLICATE)
     u=(1-t)*(ca+.004); v=t*(cb+.004); R=(IA*u[...,None]+IB*v[...,None])/(u+v)[...,None]
     # escondido nos dois: preenche com a vizinhanca valida; contorno: mediana + leve suavizacao
     c=np.maximum(ca,cb); n=cv2.GaussianBlur(c,(0,0),3); f=cv2.GaussianBlur(R*c[...,None],(0,0),3)/(n[...,None]+1e-4); m=((1-np.clip(c*1.6,0,1))*np.clip(n*8,0,1))[...,None]; R=R*(1-m)+f*m
     C,fw=base(p,k)[:2]; z=((Pt-C.astype(np.float32))@fw.astype(np.float32)); z=np.minimum(z,zf(k)*1.3) if zf(k) else z; K=np.ones((3,3)); q=((cv2.dilate(z,K)-cv2.erode(z,K))/z>.02).astype(np.float32); q=np.clip(cv2.GaussianBlur(cv2.dilate(q,K),(0,0),1)*1.3,0,1)[...,None]
-    M=cv2.GaussianBlur(cv2.medianBlur(np.clip(R,0,255).astype(np.uint8),5),(0,0),.7).astype(np.float32); return R*(1-q)+M*q
+    q=q*(1-(cv2.dilate(Lt.astype(np.uint8),np.ones((3,5)))>0)[...,None]); M=cv2.GaussianBlur(cv2.medianBlur(np.clip(R,0,255).astype(np.uint8),5),(0,0),.7).astype(np.float32); return R*(1-q)+M*q
 def acaba(x,k):
     y=x.max(2,keepdims=True)/255; x=x*((1-np.exp(-.95*y))/(1-np.exp(-.95))+1e-4)/(y+1e-4)*np.array([1.0,.965,.96],np.float32); x=x*VIN*sombra(k)
     for (i,f,y,tx,fn,sz,sp,c),(m,sh,cor,tw) in zip(T,LN):
