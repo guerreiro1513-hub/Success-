@@ -733,8 +733,10 @@ def trilha_duckada(total, chave_wav, cfg, saida):
         return saida
     d = cfg["audio"]["ducking"]
     ff(["-stream_loop", "-1", "-i", mus, "-i", chave_wav, "-filter_complex",
+        # nivela a trilha em vez de atenuar: o sintetizador entrega -43 LUFS na
+        # abertura e -17 no fim, e a abertura caía abaixo do silencedetect
         f"[0:a]atrim=0:{total:.3f},asetpts=N/SR/TB,aresample=48000,"
-        f"volume={a['musica_db']}dB,afade=t=in:st=0:d=1.2,"
+        f"loudnorm=I=-25:TP=-6:LRA=4,afade=t=in:st=0:d=0.4,"
         f"afade=t=out:st={max(0,total-1.6):.2f}:d=1.6[m];"
         f"[1:a]aresample=48000[k];"
         f"[m][k]sidechaincompress=threshold={d['threshold']}:ratio={d['ratio']}:"
