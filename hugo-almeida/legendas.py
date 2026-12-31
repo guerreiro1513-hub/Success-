@@ -1,14 +1,18 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""Gera as legendas (.ass) a partir do texto de cada bloco.
+"""Legendas em DOIS REGISTROS, decupado das referências do próprio cliente.
 
-O texto fica em falas/bloco{N}.txt — um arquivo por bloco, texto corrido.
-Sem modelo de reconhecimento de fala neste ambiente, o sincronismo é feito
-pela ENERGIA DO ÁUDIO: detecta onde há voz e onde há pausa, quebra o texto em
-blocos curtos e distribui o tempo proporcional ao número de sílabas, pulando
-os silêncios. Fica certo no nível de frase; não é sincronismo por palavra.
+Na referência da Juliana (e na do Elisa Odonto) a legenda não é uma linha
+uniforme: ela alterna entre
 
-Para corrigir à mão: edite o .ass gerado, ou o .txt e rode de novo.
+  CORRIDA  — itálico leve, pequeno, duas linhas no máximo, quieto
+  DESTAQUE — a palavra-chave sozinha na tela, CAIXA ALTA, grande, tracking largo
+
+É o destaque que dá ritmo ao vídeo, não o corte. Por isso as duas referências
+seguram um plano só por 35s e 63s sem cansar.
+
+Texto em falas/bloco{N}.txt. Sincronismo pela energia do áudio (não há modelo
+de reconhecimento de fala neste ambiente): certo no nível de frase.
 
     python3 legendas.py
 """
@@ -19,12 +23,11 @@ RAIZ = os.path.dirname(os.path.abspath(__file__))
 SR = 16000
 VOG = "aeiouáéíóúâêôãõàü"
 
-# destaque na cor da marca
-CHAVES = ["25 anos", "adultos", "crianças", "consulta inicial",
-          "escaneamento intraoral", "radiografias", "segunda consulta",
-          "segurança", "WhatsApp"]
-MINT_ASS = "&H00BED38F"          # #8FD3BE em BBGGRR
-MAX_CHARS = 24
+# as palavras que viram cartela de destaque (lista do master prompt)
+DESTAQUES = ["Dr. Hugo Almeida", "25 anos", "adultos", "crianças", "consulta inicial",
+             "escaneamento intraoral", "radiografias", "segunda consulta",
+             "segurança", "WhatsApp", "abraço"]
+MAX_CHARS = 26
 
 
 def silabas(t):
@@ -37,7 +40,6 @@ def silabas(t):
 
 
 def fatias_de_voz(path, ini, dur):
-    """Intervalos com voz, em segundos relativos a `ini`."""
     raw = subprocess.run(
         ["ffmpeg", "-v", "error", "-ss", str(ini), "-t", str(dur), "-i", path,
          "-vn", "-ac", "1", "-ar", str(SR), "-af", "highpass=f=90,lowpass=f=6000",
@@ -48,7 +50,6 @@ def fatias_de_voz(path, ini, dur):
     edb = 20 * np.log10(np.maximum(e, 1e-7))
     piso, pico = np.percentile(edb, 12), np.percentile(edb, 96)
     voz = edb > piso + (pico - piso) * 0.22
-    # fecha buracos de até 180 ms: respiração dentro da frase não é pausa
     k = 9
     for i in range(n - k):
         if voz[i] and voz[i + k]:
@@ -67,100 +68,111 @@ def fatias_de_voz(path, ini, dur):
     return fat or [(0.0, dur)]
 
 
-def quebra(texto):
-    """Blocos de 2 a 4 palavras, no máximo 24 caracteres, quebrando em
-    fronteira natural (vírgula, ponto) sempre que possível."""
-    pal = texto.split()
-    blocos, atual = [], []
-    for p in pal:
-        atual.append(p)
-        corta = (len(" ".join(atual)) >= MAX_CHARS or len(atual) >= 4
-                 or re.search(r"[,.;:!?]$", p))
-        if corta and len(atual) >= 2:
-            blocos.append(" ".join(atual)); atual = []
-    if atual:
-        if blocos and len(atual) == 1:
-            blocos[-1] += " " + atual[0]
-        else:
-            blocos.append(" ".join(atual))
-    return [b for b in blocos if b.strip()]
+def blocos_de(texto):
+    """Devolve [(texto, 'corrida'|'destaque')]. A palavra-chave sai sozinha."""
+    restante = texto
+    pedacos = []
+    while restante:
+        achado = None
+        for k in sorted(DESTAQUES, key=len, reverse=True):
+            m = re.search(re.escape(k), restante, re.IGNORECASE)
+            if m and (achado is None or m.start() < achado[0]):
+                achado = (m.start(), m.end(), m.group(0))
+        if achado is None:
+            pedacos.append((restante, "corrida")); break
+        a, z, txt = achado
+        if restante[:a].strip():
+            pedacos.append((restante[:a], "corrida"))
+        pedacos.append((txt, "destaque"))
+        restante = restante[z:]
 
-
-def pinta(txt):
-    """Marca as palavras-chave na cor da marca, de volta ao branco depois."""
-    out = txt
-    for k in sorted(CHAVES, key=len, reverse=True):
-        padrao = re.compile(re.escape(k), re.IGNORECASE)
-        out = padrao.sub(lambda m: "{\\c" + MINT_ASS + "}" + m.group(0) + "{\\c&H00FFFFFF&}", out)
-    return out
+    saida = []
+    for txt, tipo in pedacos:
+        if tipo == "destaque":
+            saida.append((txt.strip(), "destaque")); continue
+        pal, atual = txt.split(), []
+        for p in pal:
+            atual.append(p)
+            if (len(" ".join(atual)) >= MAX_CHARS or len(atual) >= 4
+                    or re.search(r"[,.;:!?]$", p)) and len(atual) >= 2:
+                saida.append((" ".join(atual), "corrida")); atual = []
+        if atual:
+            if saida and saida[-1][1] == "corrida" and len(atual) == 1:
+                saida[-1] = (saida[-1][0] + " " + atual[0], "corrida")
+            else:
+                saida.append((" ".join(atual), "corrida"))
+    return [(t.strip(" ,."), k) for t, k in saida if t.strip(" ,.")]
 
 
 def tc(s):
-    h = int(s // 3600); m = int((s % 3600) // 60); seg = s % 60
-    return f"{h:d}:{m:02d}:{seg:05.2f}"
+    h = int(s // 3600); m = int((s % 3600) // 60)
+    return f"{h:d}:{m:02d}:{s % 60:05.2f}"
 
 
-def gera(bloco, src, ini, dur, texto, w=1080, h=1920, margem_base=680):
+def gera(bloco, src, ini, dur, texto, w=1080, h=1920):
     fat = fatias_de_voz(src, ini, dur)
-    blocos = quebra(texto)
-    pesos = [max(1, silabas(b)) for b in blocos]
+    bl = blocos_de(" ".join(texto.split()))
+    # o destaque pede mais tempo na tela do que o peso silábico dele daria
+    pesos = [max(1, silabas(t)) * (2.1 if k == "destaque" else 1.0) for t, k in bl]
     total_voz = sum(b - a for a, b in fat)
-    total_peso = sum(pesos)
+    tot = sum(pesos)
 
-    linhas, fi, t_na_fatia = [], 0, 0.0
-    for b, peso in zip(blocos, pesos):
-        quero = total_voz * peso / total_peso
-        t0 = None
-        restante = quero
-        while restante > 1e-6 and fi < len(fat):
+    linhas, fi, na = [], 0, 0.0
+    for (txt, kind), peso in zip(bl, pesos):
+        quero, t0, resta = total_voz * peso / tot, None, total_voz * peso / tot
+        while resta > 1e-6 and fi < len(fat):
             a, z = fat[fi]
-            disp = (z - a) - t_na_fatia
             if t0 is None:
-                t0 = a + t_na_fatia
-            if disp > restante:
-                t_na_fatia += restante; restante = 0
+                t0 = a + na
+            disp = (z - a) - na
+            if disp > resta:
+                na += resta; resta = 0
             else:
-                restante -= disp; fi += 1; t_na_fatia = 0.0
-        t1 = (fat[min(fi, len(fat) - 1)][0] + t_na_fatia) if fi < len(fat) else fat[-1][1]
+                resta -= disp; fi += 1; na = 0.0
+        t1 = (fat[min(fi, len(fat) - 1)][0] + na) if fi < len(fat) else fat[-1][1]
         if t0 is None:
             t0 = fat[-1][1]
-        linhas.append((max(0.0, t0), min(dur, max(t0 + 0.35, t1 + 0.08)), b))
+        linhas.append((max(0.0, t0), min(dur, max(t0 + 0.45, t1 + 0.06)), txt, kind))
 
     cab = f"""[Script Info]
 ScriptType: v4.00+
 PlayResX: {w}
 PlayResY: {h}
-WrapStyle: 2
+WrapStyle: 0
 ScaledBorderAndShadow: yes
 
 [V4+ Styles]
 Format: Name, Fontname, Fontsize, PrimaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
-Style: Fala,Instrument Sans,66,&H00FFFFFF,&H00000000,&H64000000,-1,0,0,0,100,100,0,0,1,4,3,2,110,110,{margem_base},1
+Style: Corrida,Work Sans,58,&H00FFFFFF,&H00101010,&H00000000,0,-1,0,0,100,100,0,0,1,0,5,2,150,150,505,1
+Style: Destaque,Instrument Serif,120,&H00FFFFFF,&H00101010,&H00000000,0,-1,0,0,100,100,6,0,1,0,7,2,110,110,495,1
 
 [Events]
 Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
 """
-    ev = "".join(
-        f"Dialogue: 0,{tc(a)},{tc(z)},Fala,,0,0,0,,{{\\fad(120,80)}}{pinta(t)}\n"
-        for a, z, t in linhas)
+    ev = ""
+    for a, z, t, kind in linhas:
+        est = "Destaque" if kind == "destaque" else "Corrida"
+        corpo = t.upper() if kind == "destaque" else t
+        fade = "{\\fad(160,110)}" if kind == "destaque" else "{\\fad(110,80)}"
+        ev += f"Dialogue: 0,{tc(a)},{tc(z)},{est},,0,0,0,,{fade}{corpo}\n"
     cam = os.path.join(RAIZ, "falas", f"bloco{bloco}.ass")
     open(cam, "w", encoding="utf-8").write(cab + ev)
-    return cam, linhas, total_voz, sum(silabas(b) for b in blocos)
+    return linhas, total_voz, sum(silabas(t) for t, _ in bl)
 
 
 if __name__ == "__main__":
     tl = json.load(open(os.path.join(RAIZ, "timeline.json")))
-    print(f"{'bloco':6} {'blocos':>7} {'sílabas':>8} {'voz':>7} {'síl/s':>7}   aviso")
     for s in tl["segmentos"]:
         if s["tipo"] != "fala":
             continue
         b = s["bloco"]
-        txt_cam = os.path.join(RAIZ, "falas", f"bloco{b}.txt")
-        if not os.path.exists(txt_cam):
+        cam_txt = os.path.join(RAIZ, "falas", f"bloco{b}.txt")
+        if not os.path.exists(cam_txt):
             print(f"  bloco{b}: falta falas/bloco{b}.txt"); continue
-        texto = " ".join(open(txt_cam, encoding="utf-8").read().split())
-        src = os.path.join(RAIZ, "falas", f"bloco{b}.mov")
-        cam, linhas, voz, syl = gera(b, src, s["in"], s["dur_fonte"], texto)
+        texto = " ".join(open(cam_txt, encoding="utf-8").read().split())
+        linhas, voz, syl = gera(b, os.path.join(RAIZ, "falas", f"bloco{b}.mov"),
+                                s["in"], s["dur_fonte"], texto)
+        nd = sum(1 for *_, k in linhas if k == "destaque")
         taxa = syl / max(voz, 0.01)
-        aviso = "" if taxa <= 7.5 else f"TEXTO LONGO DEMAIS p/ o áudio ({taxa:.1f} síl/s)"
-        print(f"  bloco{b} {len(linhas):7} {syl:8} {voz:6.2f}s {taxa:6.1f}   {aviso}")
+        aviso = "" if taxa <= 7.5 else f"  texto {taxa:.1f} síl/s — passa rápido"
+        print(f"  bloco{b}: {len(linhas)} cartelas ({nd} de destaque) · {voz:.2f}s de voz{aviso}")

@@ -2,27 +2,30 @@
 ScriptType: v4.00+
 PlayResX: 1080
 PlayResY: 1920
-WrapStyle: 2
+WrapStyle: 0
 ScaledBorderAndShadow: yes
 
 [V4+ Styles]
 Format: Name, Fontname, Fontsize, PrimaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
-Style: Fala,Instrument Sans,66,&H00FFFFFF,&H00000000,&H64000000,-1,0,0,0,100,100,0,0,1,4,3,2,110,110,680,1
+Style: Corrida,Work Sans,58,&H00FFFFFF,&H00101010,&H00000000,0,-1,0,0,100,100,0,0,1,0,5,2,150,150,505,1
+Style: Destaque,Instrument Serif,120,&H00FFFFFF,&H00101010,&H00000000,0,-1,0,0,100,100,6,0,1,0,7,2,110,110,495,1
 
 [Events]
 Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
-Dialogue: 0,0:00:00.00,0:00:00.37,Fala,,0,0,0,,{\fad(120,80)}Na {\c&H00BED38F}consulta inicial{\c&H00FFFFFF&},
-Dialogue: 0,0:00:00.29,0:00:00.64,Fala,,0,0,0,,{\fad(120,80)}você vai me contar
-Dialogue: 0,0:00:00.53,0:00:00.88,Fala,,0,0,0,,{\fad(120,80)}quais são todas as
-Dialogue: 0,0:00:00.73,0:00:01.08,Fala,,0,0,0,,{\fad(120,80)}suas queixas,
-Dialogue: 0,0:00:00.86,0:00:01.53,Fala,,0,0,0,,{\fad(120,80)}faremos o exame clínico
-Dialogue: 0,0:00:01.45,0:00:01.93,Fala,,0,0,0,,{\fad(120,80)}detalhado com escaneamento
-Dialogue: 0,0:00:01.85,0:00:02.66,Fala,,0,0,0,,{\fad(120,80)}intraoral, tiraremos algumas
-Dialogue: 0,0:00:02.58,0:00:03.11,Fala,,0,0,0,,{\fad(120,80)}fotos e solicitaremos alguns
-Dialogue: 0,0:00:03.03,0:00:03.52,Fala,,0,0,0,,{\fad(120,80)}exames complementares como
-Dialogue: 0,0:00:03.44,0:00:03.85,Fala,,0,0,0,,{\fad(120,80)}as {\c&H00BED38F}radiografias{\c&H00FFFFFF&} e será
-Dialogue: 0,0:00:03.77,0:00:04.34,Fala,,0,0,0,,{\fad(120,80)}remarcada uma {\c&H00BED38F}segunda consulta{\c&H00FFFFFF&}
-Dialogue: 0,0:00:04.26,0:00:04.70,Fala,,0,0,0,,{\fad(120,80)}para esclarecermos todas
-Dialogue: 0,0:00:04.62,0:00:05.31,Fala,,0,0,0,,{\fad(120,80)}as dúvidas e tipos
-Dialogue: 0,0:00:05.23,0:00:05.64,Fala,,0,0,0,,{\fad(120,80)}de tratamentos que podem
-Dialogue: 0,0:00:05.56,0:00:05.88,Fala,,0,0,0,,{\fad(120,80)}ser realizados.
+Dialogue: 0,0:00:00.00,0:00:00.45,Corrida,,0,0,0,,{\fad(110,80)}Na
+Dialogue: 0,0:00:00.03,0:00:00.52,Destaque,,0,0,0,,{\fad(160,110)}CONSULTA INICIAL
+Dialogue: 0,0:00:00.46,0:00:00.91,Corrida,,0,0,0,,{\fad(110,80)}você vai me
+Dialogue: 0,0:00:00.59,0:00:01.04,Corrida,,0,0,0,,{\fad(110,80)}contar quais são todas
+Dialogue: 0,0:00:00.79,0:00:01.24,Corrida,,0,0,0,,{\fad(110,80)}as suas queixas
+Dialogue: 0,0:00:00.92,0:00:01.50,Corrida,,0,0,0,,{\fad(110,80)}faremos o exame clínico
+Dialogue: 0,0:00:01.44,0:00:01.89,Corrida,,0,0,0,,{\fad(110,80)}detalhado com
+Dialogue: 0,0:00:01.61,0:00:02.55,Destaque,,0,0,0,,{\fad(160,110)}ESCANEAMENTO INTRAORAL
+Dialogue: 0,0:00:02.49,0:00:02.94,Corrida,,0,0,0,,{\fad(110,80)}tiraremos algumas fotos
+Dialogue: 0,0:00:02.79,0:00:03.25,Corrida,,0,0,0,,{\fad(110,80)}e solicitaremos alguns exames
+Dialogue: 0,0:00:03.19,0:00:03.64,Corrida,,0,0,0,,{\fad(110,80)}complementares como as
+Dialogue: 0,0:00:03.46,0:00:03.91,Destaque,,0,0,0,,{\fad(160,110)}RADIOGRAFIAS
+Dialogue: 0,0:00:03.74,0:00:04.19,Corrida,,0,0,0,,{\fad(110,80)}e será remarcada uma
+Dialogue: 0,0:00:04.05,0:00:04.53,Destaque,,0,0,0,,{\fad(160,110)}SEGUNDA CONSULTA
+Dialogue: 0,0:00:04.47,0:00:04.92,Corrida,,0,0,0,,{\fad(110,80)}para esclarecermos todas as
+Dialogue: 0,0:00:04.80,0:00:05.42,Corrida,,0,0,0,,{\fad(110,80)}dúvidas e tipos de
+Dialogue: 0,0:00:05.36,0:00:05.82,Corrida,,0,0,0,,{\fad(110,80)}tratamentos que podem ser realizados

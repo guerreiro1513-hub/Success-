@@ -1,6 +1,6 @@
 {
   "projeto": "Hugo Almeida · ortodontista · Cuiabá-MT — vídeo fixado do perfil",
-  "versao": "v6-fala-continua",
+  "versao": "v7-legenda-em-dois-registros",
   "formato": {
     "w": 1080,
     "h": 1920,
@@ -81,15 +81,7 @@
           "punch": 1.03,
           "wb": "colorchannelmixer=rr=0.9440:gg=1.0076:bb=1.1125"
         }
-      ],
-      "texto": {
-        "estilo": "nome",
-        "prenome": "Hugo",
-        "sobrenome": "Almeida",
-        "papel": "Ortodontista · Cuiabá",
-        "entra": 1.1,
-        "dura": 3.4
-      }
+      ]
     },
     {
       "id": "F2",
@@ -136,45 +128,7 @@
       "wb": "colorchannelmixer=rr=1.0277:gg=0.9883:bb=1.0342,eq=brightness=-0.0084",
       "nota": "Espinha do vídeo. Bordas pela energia do áudio: nenhuma palavra cortada. Os 'cortes' são B-roll POR CIMA da voz — o áudio nunca para.",
       "dur_prevista": 10.12,
-      "cortes": [
-        {
-          "em": 3.6,
-          "origem": "broll/07_instrumentos.mov",
-          "in": 1.2,
-          "dur": 1.6,
-          "rotacao": 0.0,
-          "enquadre": {
-            "zoom": 1.75,
-            "cx": 0.68,
-            "cy": 0.62
-          },
-          "punch": 1.03,
-          "wb": "colorchannelmixer=rr=0.9847:gg=0.9998:bb=1.0504"
-        },
-        {
-          "em": 6.1,
-          "origem": "broll/05_quadros.mov",
-          "in": 0.6,
-          "dur": 1.7,
-          "rotacao": 0.0,
-          "enquadre": {
-            "zoom": 1.45,
-            "cx": 0.5,
-            "cy": 0.565
-          },
-          "punch": 1.03,
-          "wb": "colorchannelmixer=rr=0.9826:gg=1.0037:bb=1.0164"
-        }
-      ],
-      "texto": {
-        "estilo": "cta",
-        "linhas": [
-          "WhatsApp na legenda"
-        ],
-        "seta": true,
-        "ancora_y": 1080,
-        "entra": 7.9
-      }
+      "cortes": []
     }
   ],
   "nota_ritmo": "Da referência (20 planos, mediana 1,90s, de 0,47s a 3,0s) veio o princípio de que o ritmo NÃO é métrico. B-roll aqui: 2,14 · 2,20 · 1,20 · 2,10 · 2,40 · 1,60 · 0,70 · 1,40 — mediana 1,85s, desvio 0,56.",
@@ -192,7 +146,7 @@
   },
   "nota_estrutura": "Sem B-roll mudo. A fala corre do primeiro ao último frame e o B-roll só entra por cima dela. A versão anterior tinha 12,1s de silêncio em 37,8s (32%).",
   "texto": {
-    "geometria": "legenda baseline y=1240 · nome e CTA terminam em y=1080 · nada colide",
-    "marca": "#8FD3BE"
+    "sistema": "Decupado das referências do cliente (Juliana e Elisa Odonto): a legenda é o design. Dois registros — CORRIDA em itálico leve e DESTAQUE com a palavra-chave sozinha, caixa alta, serifa. Sem lower-third e sem CTA gráfico: tudo que eles diriam o Hugo já fala, e a legenda mostra.",
+    "cortes": "3 em 26s. As duas referências do mesmo formato seguram um plano só por 35s e 63s."
   }
 }

@@ -390,6 +390,23 @@ def render_broll(s, cfg, W, H, fps, idx, preview):
     return saida, dur
 
 
+def png_veu_legenda(cam, w, h):
+    """Degradê escuro muito suave no terço inferior. Nas referências a separação
+    vem do cabelo escuro da pessoa; aqui o fundo é jaleco branco e sem isso o
+    destaque em serifa branca desaparece. Fraco de propósito: não é caixa."""
+    from PIL import Image, ImageDraw
+    if os.path.exists(cam):
+        return cam
+    img = Image.new("RGBA", (w, h), (0, 0, 0, 0))
+    d = ImageDraw.Draw(img)
+    alt = int(h * 0.42)
+    for i in range(alt):
+        d.line([(0, h - 1 - i), (w, h - 1 - i)],
+               fill=(6, 10, 14, int(180 * (1 - i / alt) ** 1.15)))
+    img.save(cam)
+    return cam
+
+
 def png_nome(spec, base, w, h, seg):
     """Lower-third no estilo da referência: filete mint, função em caixa alta
     com tracking largo, prenome leve e sobrenome em bold. Uma camada por linha,
@@ -672,7 +689,11 @@ def render_fala(s, cfg, W, H, fps, idx, preview):
     if os.path.exists(leg):
         fc_v = f"ass='{leg}':fontsdir='{FONTES}'"
 
-    entradas = ["-i", mudo]
+    veu_leg = png_veu_legenda(os.path.join(GRAF, f"veu_legenda_{W}x{H}.png"), W, H)
+    if fc_v == "null":
+        fc_v = f"null"
+    entradas = ["-i", mudo, "-loop", "1", "-framerate", str(fps),
+                "-t", f"{dur:.3f}", "-i", veu_leg]
     png = sobrepor_texto(s, idx, W, H, cfg)
     if png:
         ini, fim = janela_texto(s, dur)
@@ -686,12 +707,15 @@ def render_fala(s, cfg, W, H, fps, idx, preview):
                               s["texto"].get("posicao") == "baixo")
         mapa = ["-filter_complex", fc, "-map", "[vo]"]
     else:
-        mapa = ["-vf", fc_v, "-map", "0:v"]
+        mapa = ["-filter_complex",
+                f"[0:v]null[b];[1:v]format=rgba[vl];"
+                f"[b][vl]overlay=0:0:format=yuv420:eof_action=pass[bv];"
+                f"[bv]{fc_v}[vo]", "-map", "[vo]"]
 
     af = loudnorm_2p(src, ini_src, dur, "highpass=f=85,afftdn=nr=16:nf=-30",
                      a["fala_lufs"])
     ff(entradas + ["-ss", f"{ini_src:.3f}", "-t", f"{dur:.3f}", "-i", src] + mapa +
-       ["-map", f"{(len(png) + 1) if png else 1}:a", "-af", af, "-t", f"{dur:.3f}",
+       ["-map", f"{(len(png) + 2) if png else 2}:a", "-af", af, "-t", f"{dur:.3f}",
         "-c:v", "libx264", "-crf", crf, "-preset", pre,
         "-c:a", "aac", "-b:a", "192k", "-ar", "48000", "-ac", "2", saida])
     grava_chave(saida, h)

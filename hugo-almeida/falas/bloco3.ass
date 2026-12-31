@@ -2,22 +2,26 @@
 ScriptType: v4.00+
 PlayResX: 1080
 PlayResY: 1920
-WrapStyle: 2
+WrapStyle: 0
 ScaledBorderAndShadow: yes
 
 [V4+ Styles]
 Format: Name, Fontname, Fontsize, PrimaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
-Style: Fala,Instrument Sans,66,&H00FFFFFF,&H00000000,&H64000000,-1,0,0,0,100,100,0,0,1,4,3,2,110,110,680,1
+Style: Corrida,Work Sans,58,&H00FFFFFF,&H00101010,&H00000000,0,-1,0,0,100,100,0,0,1,0,5,2,150,150,505,1
+Style: Destaque,Instrument Serif,120,&H00FFFFFF,&H00101010,&H00000000,0,-1,0,0,100,100,6,0,1,0,7,2,110,110,495,1
 
 [Events]
 Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
-Dialogue: 0,0:00:00.10,0:00:00.76,Fala,,0,0,0,,{\fad(120,80)}Quer fazer o seu
-Dialogue: 0,0:00:00.68,0:00:02.40,Fala,,0,0,0,,{\fad(120,80)}tratamento ortodôntico comigo
-Dialogue: 0,0:00:02.32,0:00:03.33,Fala,,0,0,0,,{\fad(120,80)}com toda a {\c&H00BED38F}segurança{\c&H00FFFFFF&}?
-Dialogue: 0,0:00:03.25,0:00:04.49,Fala,,0,0,0,,{\fad(120,80)}Entre em contato com
-Dialogue: 0,0:00:04.41,0:00:05.30,Fala,,0,0,0,,{\fad(120,80)}o número do {\c&H00BED38F}WhatsApp{\c&H00FFFFFF&}
-Dialogue: 0,0:00:05.22,0:00:06.00,Fala,,0,0,0,,{\fad(120,80)}que está aqui na
-Dialogue: 0,0:00:05.92,0:00:06.69,Fala,,0,0,0,,{\fad(120,80)}legenda que eu e
-Dialogue: 0,0:00:06.61,0:00:08.05,Fala,,0,0,0,,{\fad(120,80)}minha equipe estamos te
-Dialogue: 0,0:00:07.97,0:00:09.72,Fala,,0,0,0,,{\fad(120,80)}aguardando aqui no consultório.
-Dialogue: 0,0:00:09.64,0:00:10.12,Fala,,0,0,0,,{\fad(120,80)}Um abraço!
+Dialogue: 0,0:00:00.10,0:00:00.66,Corrida,,0,0,0,,{\fad(110,80)}Quer fazer o seu
+Dialogue: 0,0:00:00.60,0:00:02.13,Corrida,,0,0,0,,{\fad(110,80)}tratamento ortodôntico comigo
+Dialogue: 0,0:00:02.07,0:00:02.54,Corrida,,0,0,0,,{\fad(110,80)}com toda a
+Dialogue: 0,0:00:02.48,0:00:03.38,Destaque,,0,0,0,,{\fad(160,110)}SEGURANÇA
+Dialogue: 0,0:00:03.32,0:00:03.99,Corrida,,0,0,0,,{\fad(110,80)}? Entre em contato
+Dialogue: 0,0:00:03.93,0:00:04.95,Corrida,,0,0,0,,{\fad(110,80)}com o número do
+Dialogue: 0,0:00:04.89,0:00:05.38,Destaque,,0,0,0,,{\fad(160,110)}WHATSAPP
+Dialogue: 0,0:00:05.32,0:00:05.98,Corrida,,0,0,0,,{\fad(110,80)}que está aqui na
+Dialogue: 0,0:00:05.92,0:00:06.59,Corrida,,0,0,0,,{\fad(110,80)}legenda que eu e
+Dialogue: 0,0:00:06.53,0:00:07.49,Corrida,,0,0,0,,{\fad(110,80)}minha equipe estamos te
+Dialogue: 0,0:00:07.43,0:00:09.02,Corrida,,0,0,0,,{\fad(110,80)}aguardando aqui no consultório. Um
+Dialogue: 0,0:00:08.96,0:00:10.06,Destaque,,0,0,0,,{\fad(160,110)}ABRAÇO
+Dialogue: 0,0:00:10.00,0:00:10.12,Corrida,,0,0,0,,{\fad(110,80)}!
