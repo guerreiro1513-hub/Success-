@@ -2,20 +2,21 @@
 uso: montagem.py <quadros> <saida.mp4|pasta/> [q1,q2,...]"""
 import sys,os,subprocess,numpy as np,cv2
 from PIL import Image,ImageDraw,ImageFont,ImageFilter
+from rotulo_nitido import aplica
 from filme import PL,quadros,FPS,suave,camera
-D=os.path.dirname(os.path.abspath(__file__)); W,H,N=1080,1920,600; cv2.setNumThreads(1)
+D=os.path.dirname(os.path.abspath(__file__)); W,H,N=1080,1920,456; cv2.setNumThreads(1)
 F=lambda n,s:ImageFont.truetype(f'{D}/fontes/{n}.ttf',s); SER='cormorant-garamond-latin-600-normal'; ITA='cormorant-garamond-latin-600-italic'; SAN='montserrat-latin-500-normal'
 OURO=(226,192,132); CREME=(250,241,224)
-# tempo do filme -> quadro da cena: cortes na batida (100 bpm: 3,2 6,2 9,2 12,2 15,2 s). plano: (inicio, fim, quadro inicial, quadro final)
-TL={'p1':(0,96,0,95),'p2':(96,186,96,185),'p3':(186,276,186,275),'p4':(276,366,282,365),'p5':(366,456,366,455),'p6':(456,600,462,599)}
+# tempo do filme -> quadro da cena: cortes a cada compasso (100 bpm: 2,0 4,4 6,8 9,2 11,6 s). plano: (inicio, fim, quadro inicial, quadro final)
+TL={'p1':(0,60,42,95),'p2':(60,132,100,185),'p3':(132,204,192,270),'p4':(204,276,288,365),'p5':(276,348,372,450),'p6':(348,456,468,594)}
 def cena(p,k): a,b,c,d=TL[p]; x=c+(k-a)*(d-c)/(b-1-a); return int(round(x)) if abs(x-round(x))<1e-6 else x
 nome=lambda x:f'{x:04d}' if isinstance(x,int) else f'{x:08.3f}'
 # (inicio, fim, y central, texto, fonte, tamanho, espaco entre letras, cor)
-T=[(10,64,205,'Vinhos argentinos',SER,92,1,CREME),
- (200,273,262,'D.V. Catena',SER,120,1,CREME),(208,273,366,'CABERNET  ·  MALBEC',SAN,33,9,OURO),(216,273,424,'Argentina',ITA,46,1,CREME),
- (380,453,262,'Angelica Zapata',SER,118,1,CREME),(388,453,366,'MALBEC',SAN,33,11,OURO),(396,453,424,'Argentina',ITA,46,1,CREME),
- (470,600,196,'D.V. Catena',SER,88,1,CREME),(478,600,264,'&',ITA,46,0,OURO),(484,600,334,'Angelica Zapata',SER,88,1,CREME),
- (498,600,440,'VENDA PROIBIDA PARA MENORES DE 18 ANOS',SAN,31,1.5,CREME),(498,600,490,'BEBA COM MODERAÇÃO',SAN,31,3,CREME)]
+T=[(4,56,205,'Vinhos argentinos',SER,92,1,CREME),
+ (136,202,262,'D.V. Catena',SER,120,1,CREME),(140,202,366,'CABERNET  ·  MALBEC',SAN,33,9,OURO),(144,202,424,'Argentina',ITA,46,1,CREME),
+ (280,346,262,'Angelica Zapata',SER,118,1,CREME),(286,346,372,'Argentina',ITA,50,1,CREME),
+ (352,N,196,'D.V. Catena',SER,88,1,CREME),(356,N,264,'&',ITA,46,0,OURO),(360,N,334,'Angelica Zapata',SER,88,1,CREME),
+ (366,N,440,'VENDA PROIBIDA PARA MENORES DE 18 ANOS',SAN,31,1.5,CREME),(366,N,490,'BEBA COM MODERAÇÃO',SAN,31,3,CREME)]
 def linha(tx,fn,sz,sp,cor):
     f=F(fn,sz); w=[f.getlength(c)+sp for c in tx]; tw=sum(w)-sp; assert tw<W-150,(tx,tw); im=Image.new('L',(W,sz*2),0); d=ImageDraw.Draw(im); x=(W-tw)/2
     for i,c in enumerate(tx): d.text((x+sum(w[:i]),sz),c,255,font=f,anchor='lm')
@@ -68,7 +69,7 @@ def acaba(x,k):
         if not i<=k<f: continue
         a=suave(min(1,(k-i+1)/16)); a*=1 if f==N else suave(min(1,(f-k)/8)); dy=int(round(14*(1-suave(min(1,(k-i+1)/20))))); y0=int(y-sz+dy); s=slice(y0,y0+m.shape[0]); r=x[s]; r=r*(1-.55*a*sh[...,None]); x[s]=r*(1-a*m[...,None])+cor*a*m[...,None]
     g=np.random.default_rng(k).normal(0,1.5,(H//1,W)).astype(np.float32)[...,None]; x=x+g
-    if k<10: x=x*suave((k+1)/10)
+    if k<5: x=x*suave((k+1)/5)
     if k>=N-12: x=x*suave((N-1-k)/12)
     return np.clip(x,0,255).astype(np.uint8)
 def main(q,out,sel=None):
@@ -81,7 +82,7 @@ def main(q,out,sel=None):
             if sel is not None and k not in sel: continue
             x=cena(p,k); a=max(z for z in ks if z<=x); b=min([z for z in ks if z>x] or [a])
             C={z:C[z] if z in C else le(f'{q}/{z:04d}.png') for z in(a,b)}
-            y=C[a].astype(np.float32) if x==a else meio(p,C[a],C[b],a,b,x); y=acaba(y,k); PNG=os.environ.get('PNG')
+            y=C[a].astype(np.float32) if x==a else meio(p,C[a],C[b],a,b,x); y=aplica(y,pos3d(x),p) if p!='p1' else y; y=acaba(y,k); PNG=os.environ.get('PNG')
             if sel is None: ff.stdin.write(y.tobytes())
             elif PNG: Image.fromarray(y).save(f'{out}/{k:04d}.png',compress_level=1)
             else: Image.fromarray(y).save(f'{out}/m{k:04d}.jpg',quality=92)

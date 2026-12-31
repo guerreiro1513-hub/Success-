@@ -42,6 +42,18 @@ def zapata_foto(K=8):
     lab=cv2.cvtColor(a,cv2.COLOR_RGB2LAB); lab[...,0]=cv2.fastNlMeansDenoising(lab[...,0],None,3,3,9)
     for q in(1,2): lab[...,q]=cv2.fastNlMeansDenoising(lab[...,q],None,5,3,9)
     big=cv2.remap(lab,mx,my,cv2.INTER_CUBIC,borderMode=cv2.BORDER_REPLICATE); L=cv2.GaussianBlur(big[...,0].astype(np.float32),(0,0),3); L=L+1.0*(L-cv2.GaussianBlur(L,(0,0),10)); big[...,0]=np.clip(L,0,255); return cv2.cvtColor(big,cv2.COLOR_LAB2RGB),a
+def zapata_cabernet(K=4):
+    """close do rotulo Cabernet Sauvignon Alta (o vinho da pagina enviada): recorta, endireita a curva e amplia; nada e' redesenhado"""
+    a=rgb(D+'/source/zapata_cabernet.png'); g=cv2.GaussianBlur(a.max(2).astype(np.float32),(0,0),.8); ln=np.where(g[330]>90)[0]; x0,x1=ln[0]+1,ln[-1]-1; X=np.arange(x0,x1+1); d=np.diff(g,axis=0)
+    top=np.array([176+np.argmax(d[176:202,x])+1 for x in X]); bot=np.array([462+np.argmin(d[462:490,x]) for x in X]); print('topo',top[::45],'base',bot[::45])
+    def aj(t):
+        ok=(X>x0+6)&(X<x1-6)
+        for _ in range(4): f=np.polyfit(X[ok],t[ok],2); ok&=np.abs(np.polyval(f,X)-t)<1.6
+        return f
+    pt,pb=aj(top),aj(bot); W=x1-x0; H=int(round(np.median(np.polyval(pb,X)-np.polyval(pt,X)))); u=x0+(np.arange(W*K)+.5)/K; v=(np.arange(H*K)+.5)/(H*K); t=np.polyval(pt,u)+1.5; b=np.polyval(pb,u)-2.5; mx=np.tile(u,(H*K,1)).astype(np.float32); my=(t[None]+(b-t)[None]*v[:,None]).astype(np.float32)
+    lab=cv2.cvtColor(a,cv2.COLOR_RGB2LAB); lab[...,0]=cv2.fastNlMeansDenoising(lab[...,0],None,3,3,9)
+    for q in(1,2): lab[...,q]=cv2.fastNlMeansDenoising(lab[...,q],None,5,3,9)
+    big=cv2.remap(lab,mx,my,cv2.INTER_LANCZOS4,borderMode=cv2.BORDER_REPLICATE); L=cv2.GaussianBlur(big[...,0].astype(np.float32),(0,0),1.2); L=L+.6*(L-cv2.GaussianBlur(L,(0,0),4)); big[...,0]=np.clip(L,0,255); return cv2.cvtColor(big,cv2.COLOR_LAB2RGB),a
 if __name__=='__main__':
-    for n,f in(('catena',catena),('zapata',zapata),('zapata_foto',zapata_foto)):
+    for n,f in(('catena',catena),('zapata',zapata),('zapata_foto',zapata_foto),('zapata_cabernet',zapata_cabernet)):
         o,old=f(); Image.fromarray(o).save(f'{D}/rotulo_{n}_hd.png'); print(n,old.shape,o.shape,'cor media',old.reshape(-1,3).mean(0).round(),o.reshape(-1,3).mean(0).round())

@@ -20,6 +20,7 @@ def garrafa(png,box,cap_y,nome,capcol,rot=0,tex=None):
     x0,y0,x1,y1=box; fn=tex or D+f'/rotulo_{nome}.png'
     if not tex: im=Image.open(png).convert('RGB').crop(box); im.resize((im.width*6,im.height*6),Image.LANCZOS).save(fn)
     A,B=(x0-cx)*k/RB,(x1-cx)*k/RB; ta,tb=math.asin(max(A,-.985)),math.asin(min(B,.985)); N,M=64,24; vs=[];uv=[];fs=[]
+    import json; json.dump(dict(R=RB+.005,A=A,B=B,z1=(base-y0)*k,z0=(base-y1)*k),open(D+f'/geo_{nome}.json','w'))
     for j in range(M+1):
         zz=(base-(y0+(y1-y0)*j/M))*k
         for i in range(N+1): t=ta+(tb-ta)*i/N; q=RB+.005; vs.append((q*math.sin(t),-q*math.cos(t),zz)); uv.append(((math.sin(t)-A)/(B-A),1-j/M))
