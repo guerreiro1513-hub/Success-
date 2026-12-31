@@ -16,7 +16,7 @@ def camera(p,x):
     a,b,A,B=PL[p][1:5]; u=(x-a)/(b-1-a); v=.35*u+.65*suave(u); return tuple([m+(n-m)*v for m,n in zip(A[i],B[i])] for i in(0,1))
 if __name__=='__main__':
     from adega import *
-    out,w,h,spp,sel=sys.argv[1],int(sys.argv[2]),int(sys.argv[3]),int(sys.argv[4]),sys.argv[5]; os.makedirs(out,exist_ok=True)
+    out,w,h,spp,sel=sys.argv[1],int(sys.argv[2]),int(sys.argv[3]),int(sys.argv[4]),sys.argv[5]; REG=sys.argv[6] if len(sys.argv)>6 else None; os.makedirs(out,exist_ok=True)
     p,_,q=sel.partition('|'); cen,a,b,A,B,lente,f=PL[p]; qs=[int(x) for x in q.split(',')] if q else quadros(p); qs=[x for x in qs if not os.path.exists(f'{out}/{x:04d}.png')]
     if not qs: sys.exit()
     reset(); s=setup(w,h,spp); s.view_settings.exposure=.3; s.cycles.max_bounces=7; s.cycles.transmission_bounces=7; s.cycles.adaptive_threshold=.04; s.render.image_settings.color_depth='8'
@@ -24,6 +24,7 @@ if __name__=='__main__':
     E={k:o.data.energy for k,o in L.items()}; amb=[o for o in bpy.data.objects if o.type=='LIGHT' and o not in L.values()]; EA=[o.data.energy for o in amb]; x0=L['esq'].location.x
     c=cam(A[0],A[1],lente,f)
     for x in qs:
+        if os.path.exists(f'{out}/{x:04d}.png'): continue
         t0=time.time(); u=(x-a)/(b-1-a); v=.35*u+.65*suave(u); pos=Vector(A[0]).lerp(Vector(B[0]),v); tg=Vector(A[1]).lerp(Vector(B[1]),v)
         c.location=pos; c.rotation_euler=(tg-pos).to_track_quat('-Z','Y').to_euler(); c.data.dof.focus_distance=(Vector((0,-.35,tg.z))-pos).length if cen!='taca' else (Vector((0,-.3,tg.z))-pos).length
         # luz: abertura sai do escuro; nos demais a faixa de luz corre pelo vidro
@@ -32,4 +33,12 @@ if __name__=='__main__':
         L['esq'].location.x=x0+(u-.5)*3.0; L['esq'].rotation_euler=(Vector((0,0,1.6))-L['esq'].location).to_track_quat('-Z','Y').to_euler()
         for k in L: L[k].data.energy=E[k]*(g if k in('frente','esq') else max(.35,g) if k=='dir' else g)
         for o,e in zip(amb,EA): o.data.energy=e*d
-        s.render.filepath=f'{out}/.tmp{x:04d}.png'; bpy.ops.render.render(write_still=True); os.replace(s.render.filepath,f'{out}/{x:04d}.png'); print('Q',x,round(time.time()-t0,1),flush=True)
+        if REG:  # so' a area dos rotulos; o resto vem do quadro ja' pronto em REG
+            from bpy_extras.object_utils import world_to_camera_view as wv
+            bpy.context.view_layer.update(); pts=[wv(s,c,o.matrix_world@v.co) for o in bpy.data.objects if o.name.startswith(('rotulo','corpo','capsula') if cen!='catena' else 'rotulo') and not o.hide_render for v in o.data.vertices]
+            mg=.02; r=s.render; r.use_border=True; r.use_crop_to_border=False; r.border_min_x=max(0,min(q.x for q in pts)-mg*1.8); r.border_max_x=min(1,max(q.x for q in pts)+mg*1.8); r.border_min_y=max(0,min(q.y for q in pts)-mg); r.border_max_y=min(1,max(q.y for q in pts)+mg)
+        s.render.filepath=f'{out}/.tmp{x:04d}.png'; bpy.ops.render.render(write_still=True)
+        if REG:
+            import cv2,numpy as np; n=cv2.imread(s.render.filepath); v=cv2.imread(f'{REG}/{x:04d}.png').astype(np.float32); m=np.zeros((h,w),np.float32); X0,X1,Y0,Y1=int(r.border_min_x*w),int(r.border_max_x*w),int((1-r.border_max_y)*h),int((1-r.border_min_y)*h)
+            q=10; m[(Y0+q if Y0>0 else 0):(Y1-q if Y1<h else h),(X0+q if X0>0 else 0):(X1-q if X1<w else w)]=1; m=cv2.blur(cv2.copyMakeBorder(m,20,20,20,20,cv2.BORDER_REPLICATE),(13,13))[20:-20,20:-20,None]; cv2.imwrite(s.render.filepath,np.clip(n[...,:3]*m+v*(1-m),0,255).astype(np.uint8))
+        os.replace(s.render.filepath,f'{out}/{x:04d}.png'); print('Q',x,round(time.time()-t0,1),flush=True)

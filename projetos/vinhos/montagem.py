@@ -6,12 +6,16 @@ from filme import PL,quadros,FPS,suave,camera
 D=os.path.dirname(os.path.abspath(__file__)); W,H,N=1080,1920,600; cv2.setNumThreads(1)
 F=lambda n,s:ImageFont.truetype(f'{D}/fontes/{n}.ttf',s); SER='cormorant-garamond-latin-600-normal'; ITA='cormorant-garamond-latin-600-italic'; SAN='montserrat-latin-500-normal'
 OURO=(226,192,132); CREME=(250,241,224)
+# tempo do filme -> quadro da cena: cortes na batida (100 bpm: 3,2 6,2 9,2 12,2 15,2 s). plano: (inicio, fim, quadro inicial, quadro final)
+TL={'p1':(0,96,0,95),'p2':(96,186,96,185),'p3':(186,276,186,275),'p4':(276,366,282,365),'p5':(366,456,366,455),'p6':(456,600,462,599)}
+def cena(p,k): a,b,c,d=TL[p]; x=c+(k-a)*(d-c)/(b-1-a); return int(round(x)) if abs(x-round(x))<1e-6 else x
+nome=lambda x:f'{x:04d}' if isinstance(x,int) else f'{x:08.3f}'
 # (inicio, fim, y central, texto, fonte, tamanho, espaco entre letras, cor)
 T=[(10,64,205,'Vinhos argentinos',SER,92,1,CREME),
- (200,279,262,'D.V. Catena',SER,120,1,CREME),(208,279,366,'CABERNET  ·  MALBEC',SAN,33,9,OURO),(216,279,424,'Argentina',ITA,46,1,CREME),
- (380,459,262,'Angelica Zapata',SER,118,1,CREME),(388,459,366,'MALBEC',SAN,33,11,OURO),(396,459,424,'Argentina',ITA,46,1,CREME),
- (476,600,196,'D.V. Catena',SER,88,1,CREME),(484,600,264,'&',ITA,46,0,OURO),(490,600,334,'Angelica Zapata',SER,88,1,CREME),
- (504,600,440,'VENDA PROIBIDA PARA MENORES DE 18 ANOS',SAN,31,1.5,CREME),(504,600,490,'BEBA COM MODERAÇÃO',SAN,31,3,CREME)]
+ (200,273,262,'D.V. Catena',SER,120,1,CREME),(208,273,366,'CABERNET  ·  MALBEC',SAN,33,9,OURO),(216,273,424,'Argentina',ITA,46,1,CREME),
+ (380,453,262,'Angelica Zapata',SER,118,1,CREME),(388,453,366,'MALBEC',SAN,33,11,OURO),(396,453,424,'Argentina',ITA,46,1,CREME),
+ (470,600,196,'D.V. Catena',SER,88,1,CREME),(478,600,264,'&',ITA,46,0,OURO),(484,600,334,'Angelica Zapata',SER,88,1,CREME),
+ (498,600,440,'VENDA PROIBIDA PARA MENORES DE 18 ANOS',SAN,31,1.5,CREME),(498,600,490,'BEBA COM MODERAÇÃO',SAN,31,3,CREME)]
 def linha(tx,fn,sz,sp,cor):
     f=F(fn,sz); w=[f.getlength(c)+sp for c in tx]; tw=sum(w)-sp; assert tw<W-150,(tx,tw); im=Image.new('L',(W,sz*2),0); d=ImageDraw.Draw(im); x=(W-tw)/2
     for i,c in enumerate(tx): d.text((x+sum(w[:i]),sz),c,255,font=f,anchor='lm')
@@ -30,7 +34,7 @@ def le(p): return cv2.imread(p)[...,::-1].copy()
 GX,GY=np.meshgrid(np.arange(W,dtype=np.float32),np.arange(H,dtype=np.float32))
 def pos3d(k):
     import OpenEXR
-    c=OpenEXR.File(f'{PD}/{k:04d}.exr').channels(); v=c['RGB'].pixels if 'RGB' in c else np.stack([c[z].pixels for z in 'RGB'],-1); return v.astype(np.float32)-100
+    c=OpenEXR.File(f'{PD}/{nome(k)}.exr').channels(); v=c['RGB'].pixels if 'RGB' in c else np.stack([c[z].pixels for z in 'RGB'],-1); return v.astype(np.float32)-100
 def base(p,k):
     C,T=map(np.array,camera(p,k)); f=T-C; f/=np.linalg.norm(f); r=np.cross(f,[0,0,1]); r/=np.linalg.norm(r); return C,f,r,np.cross(r,f),PL[p][5]/36*H
 def proj(P,cm):
@@ -72,16 +76,14 @@ def main(q,out,sel=None):
     if sel is None: ff=subprocess.Popen(['ffmpeg','-y','-loglevel','error','-f','rawvideo','-pix_fmt','rgb24','-s',f'{W}x{H}','-r',str(FPS),'-i','-','-c:v','libx264','-preset','medium','-crf','15','-pix_fmt','yuv420p','-colorspace','bt709','-color_primaries','bt709','-color_trc','bt709','-vf','scale=out_color_matrix=bt709',out],stdin=subprocess.PIPE)
     else: os.makedirs(out,exist_ok=True)
     for p in PL:
-        ks=quadros(p)
-        for a,b in zip(ks,ks[1:]):
-            r=[k for k in range(a,b+(b==ks[-1])) if sel is None or k in sel]
-            if not r or not all(os.path.exists(f'{q}/{z:04d}.png') for z in(a,b)): 
-                assert sel is not None or not r; continue
-            A,B=le(f'{q}/{a:04d}.png'),le(f'{q}/{b:04d}.png')
-            for k in r:
-                x=A.astype(np.float32) if k==a else B.astype(np.float32) if k==b else meio(p,A,B,a,b,k); x=acaba(x,k); PNG=os.environ.get('PNG')
-                if sel is None: ff.stdin.write(x.tobytes())
-                elif PNG: Image.fromarray(x).save(f'{out}/{k:04d}.png',compress_level=1)
-                else: Image.fromarray(x).save(f'{out}/m{k:04d}.jpg',quality=92)
+        ks=quadros(p); C={}
+        for k in range(*TL[p][:2]):
+            if sel is not None and k not in sel: continue
+            x=cena(p,k); a=max(z for z in ks if z<=x); b=min([z for z in ks if z>x] or [a])
+            C={z:C[z] if z in C else le(f'{q}/{z:04d}.png') for z in(a,b)}
+            y=C[a].astype(np.float32) if x==a else meio(p,C[a],C[b],a,b,x); y=acaba(y,k); PNG=os.environ.get('PNG')
+            if sel is None: ff.stdin.write(y.tobytes())
+            elif PNG: Image.fromarray(y).save(f'{out}/{k:04d}.png',compress_level=1)
+            else: Image.fromarray(y).save(f'{out}/m{k:04d}.jpg',quality=92)
     if sel is None: ff.stdin.close(); assert ff.wait()==0
 if __name__=='__main__': main(sys.argv[1],sys.argv[2],set(map(int,sys.argv[3].split(','))) if len(sys.argv)>3 else None)

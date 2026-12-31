@@ -1,5 +1,5 @@
 """Cenario final: tampo de barril, tunel de barris em abobada, arco com portao de ferro, uvas e amoras."""
-from cena import *; from garrafa import garrafa
+import os; from cena import *; from garrafa import garrafa
 def brick(nm,uvscale):
     m=mat(nm,rough=.9); n,l=m.node_tree.nodes,m.node_tree.links; b=n['Principled BSDF']; u=n.new('ShaderNodeUVMap'); br=n.new('ShaderNodeTexBrick'); br.inputs['Scale'].default_value=uvscale; br.inputs['Color1'].default_value=(.24,.165,.11,1); br.inputs['Color2'].default_value=(.13,.085,.055,1); br.inputs['Mortar'].default_value=(.05,.037,.027,1); br.inputs['Mortar Size'].default_value=.02
     l.new(u.outputs[0],br.inputs['Vector']); l.new(br.outputs['Color'],b.inputs['Base Color']); return m
@@ -80,7 +80,7 @@ def tampo():
 def montar(tomada):
     """monta a cena; devolve (catena, zapata)"""
     fundo(); tampo()
-    C=garrafa(D+'/source/catena.png',(29,393,225,720),187,'catena',(.115,.062,.030)); Z=garrafa(D+'/source/zapata.png',(5,316,180,455),141,'zapata',(.30,.012,.014))
+    C=garrafa(D+'/source/catena.png',(29,393,225,720),187,'catena',(.115,.062,.030),tex=D+'/rotulo_catena_hd.png'); Z=garrafa(D+'/source/zapata.png',(5,322,180,449),141,'zapata',(.30,.012,.014),tex=D+f"/rotulo_{os.environ.get('ZAPATA','zapata')}_hd.png")
     zm=bpy.data.materials['capsula_zapata'].node_tree.nodes['Principled BSDF'].inputs; zm['Metallic'].default_value=.25; zm['Roughness'].default_value=.36
     red=((.050,.006,.016),(.20,.055,.085)); blk=((.012,.004,.018),(.075,.045,.095))
     far=lambda o:[setattr(c,'hide_render',True) for c in o.children]
