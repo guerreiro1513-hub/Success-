@@ -1,3 +1,23 @@
+# ⚠️ Correção: não existem "tomadas"
+
+Cada fala chegou **partida em dois arquivos**. O segundo foi tratado por engano
+como outra tomada, e metade de cada fala ficou fora de todos os cortes até a v8.
+A ordem dos vídeos 2 e 3 também estava trocada. O que está escrito abaixo sobre
+tomadas, ordem e número de blocos está errado.
+
+Prova: mesma hora de gravação em cada par, e o último frame de uma metade é o
+primeiro da outra.
+
+| Vídeo | 1ª metade | 2ª metade | Inteiro |
+|---|---|---|---|
+| 1, em pé | `bloco1.mov` | `tomadas-nao-usadas/bloco1_tomada2.mov` | 21,4s |
+| 2, consulta inicial | `bloco3.mov` | `tomadas-nao-usadas/bloco3_tomada2.mov` | 20,9s |
+| 3, WhatsApp | `tomadas-nao-usadas/bloco2_tomada2.mov` | `bloco2.mov` | 13,3s |
+
+`./juntar_falas.sh` recria os três inteiros em `falas/inteiros/`.
+
+---
+
 # falas/ — os blocos de fala do Hugo
 
 ## O que chegou
