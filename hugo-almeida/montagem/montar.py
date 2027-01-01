@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""v13: vídeo 1 -> vídeo 2 -> vídeo 3, falas contínuas e B-roll só por cima da voz.
+"""v14: vídeo 1 -> "vem comigo" + porta -> vídeo 2 -> vídeo 3, falas contínuas e B-roll só por cima da voz.
 Antes: ./juntar_falas.sh. Para trocar a ordem dos B-rolls, mexa em TRECHOS.
 
 ATENÇÃO: as abas do notebook (03_ e 04_) mostram nome de paciente, os quadros (05_)
@@ -20,6 +20,7 @@ def fala(v,a,n,z0=1,z1=1,cx=.5,cy=.4,src=None,k=None): return dict(k=k or f"hugo
 def br(k,src,a,n,z0,z1,cx,cy,wb,vel=1,rot=0): return dict(k=k,src=src,a=a,n=n,z0=z0,z1=z1,cx=cx,cy=cy,wb=wb,vel=vel,rot=rot)
 # n = quadros (30 por segundo). cx/cy = centro do recorte, 0..1
 INICIO3=56   # o começo do vídeo 3 (Hugo no computador) virou B-roll de "escaneamento intraoral"
+PORTA=570; VEM=16.87   # no vídeo 1: quadro em que a mão chega na porta / segundo em que diz "vem comigo"
 TRECHOS=[
  # VÍDEO 1 (346)
  fala(1,0,78,1.0,1.02,.5,.33),
@@ -28,6 +29,8 @@ TRECHOS=[
  dict(br("adulto",B+"05_quadros.mov",3.5,22,2.25,2.25,.53,.372,cc(.9826,1.0037,1.0164),.8),cx1=.445),  # "adultos": o recorte acompanha o quadro
  dict(br("crianca",B+"05_quadros.mov",1.65,54,2.2,2.2,.73,.395,cc(.9826,1.0037,1.0164),.5),cx1=.39),  # "crianças, desde os casos mais simples"
  br("consultorio2",M+"05_consultorio-02-bancada.mov",1.6,44,1.30,1.36,1.0,.45,cc(.99,.985,1.05,",eq=brightness=0.02:gamma=1.10")), # "aos mais complexos"
+ # PORTA (52): só a cena da porta; o "vem comigo" entra como voz por cima
+ fala(1,PORTA,52,1.0,1.10,.52,.30,k="porta"),
  # VÍDEO 2 (627)
  fala(2,0,57,1.0,1.02,.5,.42,LIMPO+"video2.mp4"),
  fala(2,57,139,1.12,1.16,.5,.44,LIMPO+"video2.mp4"),                                          # "você vai me contar..."
@@ -38,13 +41,15 @@ TRECHOS=[
  br("recepcao",B+"02_recepcao.mov",3.2,25,1.03,1.14,.5,.5,cc(.944,1.0076,1.1125),1.3),               # "e será remarcada": três takes rápidos
  br("espera",B+"02_recepcao.mov",1.1,22,1.14,1.03,.5,.5,cc(.944,1.0076,1.1125)),
  br("logo",M+"01_recepcao-logo-midori.mov",4.2,26,1.0,1.14,.5,.40,cc(.90,1.0,1.28,",eq=brightness=0.05:gamma=1.18")),
- br("consultorio",M+"04_consultorio-01-janela.mov",.4,70,1.0,1.04,.5,.5,cc(.99,.985,1.05,",eq=brightness=0.02:gamma=1.10")), # "dúvidas"
+ br("lounge",M+"02_lounge-tv-poltrona.mov",6.3,34,1.0,1.08,.5,.5,cc(.95,1.0,1.10,",eq=brightness=0.04:gamma=1.25")),   # "para esclarecermos"
+ br("consultorio",M+"04_consultorio-01-janela.mov",1.0,36,1.0,1.04,.5,.5,cc(.99,.985,1.05,",eq=brightness=0.02:gamma=1.10")), # "dúvidas"
  dict(br("alinhador",B+"04_tecnologia-alinhador.mov",1.0,71,1.65,1.75,.46,.50,cc(.9419,1.0124,1.0651)),cx1=.40), # "podem ser realizados": fechado nas mãos
  # VÍDEO 3 (331): espaço da animação 3D
  fala(3,INICIO3,121,1.0,1.03,.5,.42),
  fala(3,177,210,1.15,1.19,.46,0),                                                             # frase e WhatsApp em 3D
 ]
-QV={1:346,2:627,3:331}; INI={1:0,2:346,3:973}; FALA=1304; FIM=1296; TOT=FIM+90; DUR=TOT/FPS   # a cena final entra em FIM, com fusão
+QV={1:346,4:52,2:627,3:331}; INI={1:0,4:346,2:398,3:1025}   # 4 = "vem comigo" + porta
+FALA=1356; FIM=1348; TOT=FIM+90; DUR=TOT/FPS   # a cena final entra em FIM, com fusão
 def run(a): subprocess.run(["ffmpeg","-v","error","-y"]+a,check=True)
 def trecho(i,t):
     h=hashlib.md5((json.dumps(t,sort_keys=True)+LOOK).encode()).hexdigest()[:8]
@@ -70,13 +75,14 @@ LEG={1:[[("p","Olá, sou o"),("g","Dr. Hugo Almeida")],[("p","ortodontista com m
 2:[[("p","Na"),("g","consulta inicial")],[("p","você vai me contar"),("p","quais são todas as"),("g","suas queixas,")],[("p","faremos o"),("g","exame clínico"),("p","detalhado")],
  [("p","com"),("g","escaneamento"),("g","intraoral,")],[("p","tiraremos"),("g","algumas fotos")],[("p","e solicitaremos alguns"),("p","exames complementares")],
  [("p","como as"),("g","radiografias")],[("p","e será remarcada uma"),("g","segunda consulta")],[("p","para esclarecermos"),("g","todas as dúvidas")],[("p","e tipos de"),("g","tratamentos")],[("p","que podem ser realizados.")]],
+4:[[("g","Vem comigo"),1560]],
 3:[[("p","Quer fazer o seu"),("g","tratamento"),("g","ortodôntico")],[("p","comigo com"),("g","toda a segurança?")],[("p","Entre em contato com"),("p","o número do WhatsApp"),1600],[("p","que está aqui na legenda"),1600],
  [("p","que eu e minha equipe"),("p","estamos te aguardando"),("p","aqui no consultório."),1630],[("p","Um"),("G","abraço!")]]}
 CONTA={"25":3}   # "vinte e cinco"
 def ts(t): t=max(t,0); return f"{int(t//3600)}:{int(t//60)%60:02d}:{t%60:05.2f}"
 def legenda():
     W=json.load(open("montagem/palavras.json")); ev=[]
-    for v in (1,2,3):
+    for v in (1,4,2,3):
         p=W[str(v)]; i=0; o=(INI[v]-(INICIO3 if v==3 else 0))/FPS; fimv=min(INI[v]+QV[v],FIM+2)/FPS; b=[]
         for card in LEG[v]:
             y=next((l for l in card if isinstance(l,int)),1500 if v==3 else 1440); ls=[]
@@ -142,9 +148,19 @@ def audio():
         base=f"highpass=f=80,{pre}aresample=48000"
         r=subprocess.run(["ffmpeg","-hide_banner","-ss",ss,"-t",f"{d:.4f}","-i",F%v,"-vn","-af",base+",loudnorm=I=-16:TP=-1.5:LRA=9:print_format=json","-f","null","-"],capture_output=True,text=True).stderr
         m=json.loads(r[r.rindex("{"):r.rindex("}")+1])
+        if v==1: ganho1=-16-float(m["input_i"])   # o "vem comigo" usa o mesmo ganho do vídeo 1
         run(["-ss",ss,"-t",f"{d:.4f}","-i",F%v,"-vn","-af",base+f",loudnorm=I=-16:TP=-1.5:LRA=9:measured_I={m['input_i']}:measured_TP={m['input_tp']}:measured_LRA={m['input_lra']}:measured_thresh={m['input_thresh']}:offset={m['target_offset']}:linear=true,aresample=48000,afade=t=in:d=0.02,afade=t=out:st={d-.04:.3f}:d=0.04,apad,atrim=0:{d:.5f}","-ac","2",f"{C}/voz{v}.wav"])
-    run(["-i",f"{C}/voz1.wav","-i",f"{C}/voz2.wav","-i",f"{C}/voz3.wav","-filter_complex",# cada fala entra no quadro exato: emendar uma na outra acumulava até 44 ms de adianto
-         "".join(f"[{v-1}]adelay={round(INI[v]*48000/FPS)}S:all=1[a{v}];" for v in INI)+f"[a1][a2][a3]amix=3:normalize=0:duration=longest,apad,atrim=0:{DUR:.4f}",f"{C}/voz.wav"])
+    d=QV[4]/FPS   # "vem comigo" por cima do som real da porta + sopro da transição (ruído sintético)
+    # a voz vira arquivo próprio antes da mistura: com as três entradas no mesmo grafo o atraso se perdia
+    run(["-ss",str(VEM),"-t","0.74","-i",F%1,"-vn","-af",f"highpass=f=80,aresample=48000,volume={ganho1:.2f}dB,alimiter=limit=0.84:level=false,afade=t=in:d=0.03,afade=t=out:st=0.68:d=0.06","-ac","2",f"{C}/vem.wav"])
+    run(["-ss",str(PORTA/FPS),"-t",f"{d:.4f}","-i",F%1,"-vn","-af",f"highpass=f=120,aresample=48000,volume={ganho1-8:.2f}dB,afade=t=in:d=0.15,afade=t=out:st={d-.25:.3f}:d=0.25","-ac","2",f"{C}/som_porta.wav"])
+    run(["-i",f"{C}/vem.wav","-i",f"{C}/som_porta.wav","-f","lavfi","-t","0.6","-i","anoisesrc=color=pink:amplitude=0.5:seed=3","-filter_complex",
+      f"[0:a]adelay=4800S:all=1[x];"   # 100 ms: a palavra cai junto com a legenda
+      f"[2:a]aresample=48000,highpass=f=300,lowpass=f=3500,volume=-16dB,afade=t=in:d=0.38:curve=qua,afade=t=out:st=0.4:d=0.2,adelay={int((d-.42)*1000)}:all=1,aformat=channel_layouts=stereo[z];"
+      f"[x][1:a][z]amix=3:normalize=0:duration=longest,apad,atrim=0:{d+.2:.5f}","-ac","2",f"{C}/voz4.wav"])
+    L=list(INI); E=[x for v in L for x in ("-i",f"{C}/voz{v}.wav")]   # cada fala entra no quadro exato: emendar uma na outra acumulava atraso
+    run(E+["-filter_complex","".join(f"[{k}]adelay={round(INI[v]*48000/FPS)}S:all=1[a{k}];" for k,v in enumerate(L))
+      +"".join(f"[a{k}]" for k in range(len(L)))+f"amix={len(L)}:normalize=0:duration=longest,apad,atrim=0:{DUR:.4f}",f"{C}/voz.wav"])
     for m in (2,"sem"):   # 2 = música escolhida; sem = só a voz, para usar a faixa pela biblioteca do Instagram
         if m!="sem":
             trilha(m)
@@ -165,7 +181,7 @@ if __name__=="__main__":
     open(f"{C}/l.txt","w").write("".join(f"file '{os.path.abspath(p)}'\n" for p in P))
     run(["-f","concat","-safe","0","-i",f"{C}/l.txt","-c","copy",f"{C}/mudo.mp4"])
     legenda(); audio()
-    import compor; compor.faz(f"{C}/mudo.mp4",f"{C}/leg.ass",f"{C}/imagem.mp4",FIM,TOT)
+    import compor; compor.faz(f"{C}/mudo.mp4",f"{C}/leg.ass",f"{C}/imagem.mp4",FIM,TOT,INI[2])
     for m,nome in ((2,""),("sem","_sem-musica")):
-        run(["-i",f"{C}/imagem.mp4","-i",f"{C}/mix{m}.wav","-map","0:v","-map","1:a","-c:v","copy","-c:a","aac","-b:a","256k","-movflags","+faststart",f"output/hugo-almeida_v13{nome}.mp4"])
+        run(["-i",f"{C}/imagem.mp4","-i",f"{C}/mix{m}.wav","-map","0:v","-map","1:a","-c:v","copy","-c:a","aac","-b:a","256k","-movflags","+faststart",f"output/hugo-almeida_v14{nome}.mp4"])
     print("ok",DUR)

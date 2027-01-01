@@ -1,7 +1,7 @@
 """Coloca o 3D no vídeo: atrás da cabeça do Hugo (recorte local), com sombra, e a cena final."""
 import subprocess,os,numpy as np,cv2
 W,H=1080,1920; T3="_cache/3d/"
-CENAS={"logo":(80,120),"cta":(1094,174)}          # cena: (quadro inicial, duração)
+CENAS={"logo":(80,120),"cta":(1146,174)}          # cena: (quadro inicial, duração)
 class Recorte:
     def __init__(s):
         from ai_edge_litert.interpreter import Interpreter
@@ -19,7 +19,13 @@ def poe(f,png,masc,forca=.42):
     liv=1.0 if masc is None else (1-masc)[...,None]
     sb=cv2.GaussianBlur(np.roll(a[...,0],(16,8),(0,1)),(0,0),13)[...,None]*forca*liv
     f=f*(1-sb); a=a*liv; return f*(1-a)+o[...,:3]*a
-def faz(ent,leg,sai,FIM,TOT):
+def atravessa(f,k,entra):
+    """Transição: a câmera "entra" pela porta. k 0..1 = força; zoom com rastro + clarão da sala."""
+    c=(W*.5,H*.36); z=1+(.55 if not entra else .22)*k; r=.16*k; f=f.astype(np.float32); o=np.zeros_like(f); N=25
+    for i in range(N):
+        e=z*(1+r*i/(N-1)); M=np.float32([[e,0,c[0]*(1-e)],[0,e,c[1]*(1-e)]]); o+=cv2.warpAffine(f,M,(W,H),flags=cv2.INTER_LINEAR,borderMode=cv2.BORDER_REPLICATE)
+    return o/N*(1-.62*k**2)+np.array([255,252,248],np.float32)*.62*k**2
+def faz(ent,leg,sai,FIM,TOT,PASSA):
     le=subprocess.Popen(["ffmpeg","-v","error","-i",ent,"-vf","scale=in_color_matrix=bt709:in_range=tv,format=bgr24","-f","rawvideo","-"],stdout=subprocess.PIPE)
     gr=subprocess.Popen(["ffmpeg","-v","error","-y","-f","rawvideo","-pix_fmt","bgr24","-s",f"{W}x{H}","-r","30","-i","-","-vf",f"scale=out_color_matrix=bt709:out_range=tv,format=yuv420p,ass={leg}","-colorspace","bt709","-color_primaries","bt709","-color_trc","bt709","-color_range","tv","-c:v","libx264","-crf","17","-preset","medium","-maxrate","16M","-bufsize","32M",sai],stdin=subprocess.PIPE)
     R={k:Recorte() for k in CENAS}
@@ -35,6 +41,8 @@ def faz(ent,leg,sai,FIM,TOT):
             if i<=n<i+q:
                 m=R[k](f); m[1000:]=0                      # o número fica na frente do jaleco
                 g=poe(f.astype(np.float32),f"{T3}{k}_{n-i:04d}.png",m)
+        if PASSA-10<=n<PASSA: g=atravessa(f,((n-PASSA+11)/10)**2,False)
+        elif PASSA<=n<PASSA+8: g=atravessa(f,(1-(n-PASSA+1)/9)**2,True)
         if n>=FIM:
             z=1.06+.0006*(n-FIM); M=np.float32([[z,0,W/2*(1-z)],[0,z,H/2*(1-z)]]); c=cv2.warpAffine(b.astype(np.float32),M,(W,H),flags=cv2.INTER_LINEAR)
             c+=np.random.default_rng(n).normal(0,1.1,(H,W,1)).astype(np.float32)   # grão fino: evita faixas no degradê
