@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""v15: vídeo 1 -> "vem comigo" + porta -> vídeo 2 -> vídeo 3, falas contínuas e B-roll só por cima da voz.
+"""v16: vídeo 1 -> "vem comigo" + porta -> vídeo 2 -> vídeo 3, falas contínuas e B-roll só por cima da voz.
 Antes: ./juntar_falas.sh. Para trocar a ordem dos B-rolls, mexa em TRECHOS.
 
 ATENÇÃO: as abas do notebook (03_ e 04_) mostram nome de paciente, os quadros (05_)
@@ -40,7 +40,7 @@ TRECHOS=[
  br("modelos",B+"06_prateleira-premio.mov",.95,54,1.9,1.9,.80,.78,cc(.8805,1.0258,1.1803),.6),       # "como as radiografias": passeio pela fileira de modelos
  # "e será remarcada uma segunda consulta para esclarecermos todas as dúvidas": só ele falando, sem B-roll
  dict(fala(2,413,71,1.20,1.23,.5,.42,LIMPO+"video2b.mp4"),a=8/FPS),
- dict(fala(2,484,54,1.36,1.40,.49,.40,LIMPO+"video2b.mp4"),a=79/FPS),
+ dict(fala(2,484,54,1.28,1.31,.49,.40,LIMPO+"video2b.mp4"),a=79/FPS),
  dict(br("alinhador",B+"04_tecnologia-alinhador.mov",.3,89,1.65,1.75,.46,.50,cc(.9419,1.0124,1.0651)),cx1=.40), # "e tipos de tratamentos...": fechado nas mãos
  # VÍDEO 3 (331): espaço da animação 3D
  fala(3,INICIO3,121,1.0,1.03,.5,.42),
@@ -48,8 +48,7 @@ TRECHOS=[
 ]
 FUNDO=br("recepcao",B+"02_recepcao.mov",3.2,25,1.03,1.14,.5,.5,cc(.944,1.0076,1.1125),1.3)   # só o fundo desfocado da cena final
 TROCA=[200,594,811,936,1025]   # quadros em que o rosto dele sai ou volta: zoom rápido + sopro
-SONS=[(f,"forte") for f in TROCA]+[(f,"leve") for f in (78,226,248,302,455,643,699,757,882)]+[(398,"porta"),(1146,"leve"),(1150,"batida"),(1190,"estalo"),(1350,"batida"),(1347,"forte")]
-ESTALOS=[]   # preenchido por legenda(): instante de cada linha em destaque
+SONS=[(f,"troca") for f in TROCA]+[(398,"porta"),(1350,"troca")]   # som só nas transições, bem baixo
 QV={1:346,4:52,2:627,3:331}; INI={1:0,4:346,2:398,3:1025}   # 4 = "vem comigo" + porta
 FALA=1356; FIM=1348; TOT=FIM+90; DUR=TOT/FPS   # a cena final entra em FIM, com fusão
 def run(a): subprocess.run(["ffmpeg","-v","error","-y"]+a,check=True)
@@ -72,22 +71,22 @@ def trecho(i,t):
     os.replace(tmp,o); return o
 # ---------- legenda em blocos: "p" = linha pequena, "g" = linha grande. Cada palavra
 # acende no instante em que é falada (palavras.json). Último campo = altura da base.
-LEG={1:[[("p","Olá, sou o"),("g","Dr. Hugo Almeida")],[("p","ortodontista com mais de"),("g","25 anos")],[("p","de experiência")],[("p","em tratamentos"),("p","ortodônticos de"),1500],
+LEG={1:[[("p","Olá, sou o"),("g","Dr. Hugo Almeida")],[("p","ortodontista com mais de"),("g","25 anos")],[("p","de experiência")],[("p","em tratamentos"),("p","ortodônticos de")],
  [("g","adultos e crianças"),470],[("p","desde os casos"),("g","mais simples"),520],[("p","aos"),("g","mais complexos")]],
 2:[[("p","Na"),("g","consulta inicial")],[("p","você vai me contar"),("p","quais são todas as"),("g","suas queixas,")],[("p","faremos o"),("g","exame clínico"),("p","detalhado")],
  [("p","com"),("g","escaneamento"),("g","intraoral,")],[("p","tiraremos"),("g","algumas fotos")],[("p","e solicitaremos alguns"),("p","exames complementares")],
  [("p","como as"),("g","radiografias")],[("p","e será remarcada uma"),("g","segunda consulta")],[("p","para esclarecermos"),("g","todas as dúvidas")],[("p","e tipos de"),("g","tratamentos")],[("p","que podem ser realizados.")]],
-4:[[("g","Vem comigo"),1560]],
-3:[[("p","Quer fazer o seu"),("g","tratamento"),("g","ortodôntico")],[("p","comigo com"),("g","toda a segurança?")],[("p","Entre em contato com"),("p","o número do WhatsApp"),1600],[("p","que está aqui na legenda"),1600],
+4:[[("g","Vem comigo")]],
+3:[[("p","Quer fazer o seu"),("g","tratamento"),("g","ortodôntico")],[("p","comigo com"),("g","toda a segurança?")],[("p","Entre em contato com"),("p","o número do WhatsApp")],[("p","que está aqui na legenda")],
  [("p","que eu e minha equipe"),("p","estamos te aguardando"),("p","aqui no consultório."),1630],[("p","Um"),("G","abraço!")]]}
 CONTA={"25":3}   # "vinte e cinco"
 def ts(t): t=max(t,0); return f"{int(t//3600)}:{int(t//60)%60:02d}:{t%60:05.2f}"
 def legenda():
-    W=json.load(open("montagem/palavras.json")); ev=[]; ESTALOS.clear()
+    W=json.load(open("montagem/palavras.json")); ev=[]
     for v in (1,4,2,3):
         p=W[str(v)]; i=0; o=(INI[v]-(INICIO3 if v==3 else 0))/FPS; fimv=min(INI[v]+QV[v],FIM+2)/FPS; b=[]
         for card in LEG[v]:
-            y=next((l for l in card if isinstance(l,int)),1500 if v==3 else 1440); ls=[]
+            y=next((l for l in card if isinstance(l,int)),1600); ls=[]
             for l in card:
                 if isinstance(l,int): continue
                 ws=[]
@@ -97,7 +96,6 @@ def legenda():
             b.append((y,ls))
         assert i==len(p),(v,i,len(p))
         for k,(y,ls) in enumerate(b):
-            ESTALOS.extend(ws[0][1]+.03 for tam,ws in ls if tam in "gG")
             a=ls[0][1][0][1]; z=ls[-1][1][-1][2]; nx=b[k+1][1][0][1][0][1] if k+1<len(b) else fimv
             z=min(nx if nx-z<.6 or k+1==len(b) else z+.4,fimv)
             for camada in (0,1):
@@ -163,8 +161,7 @@ def audio():
     L=list(INI); E=[x for v in L for x in ("-i",f"{C}/voz{v}.wav")]   # cada fala entra no quadro exato: emendar uma na outra acumulava atraso
     run(E+["-filter_complex","".join(f"[{k}]adelay={round(INI[v]*48000/FPS)}S:all=1[a{k}];" for k,v in enumerate(L))
       +"".join(f"[a{k}]" for k in range(len(L)))+f"amix={len(L)}:normalize=0:duration=longest,apad,atrim=0:{DUR:.4f}",f"{C}/voz.wav"])
-    import efeitos; legenda(); tr=[f/FPS for f,_ in SONS]   # estalo só onde não há outro som a menos de 0,15 s
-    efeitos.gera(f"{C}/efeitos.wav",DUR,[(f/FPS,k) for f,k in SONS]+[(t,"estalo") for t in ESTALOS if min(abs(t-x) for x in tr)>.15])
+    import efeitos; efeitos.gera(f"{C}/efeitos.wav",DUR,[(f/FPS,k) for f,k in SONS])
     for m in (2,"sem"):   # 2 = música escolhida; sem = só a voz, para usar a faixa pela biblioteca do Instagram
         if m!="sem":
             trilha(m)
@@ -187,5 +184,5 @@ if __name__=="__main__":
     legenda(); audio()
     import compor; compor.faz(f"{C}/mudo.mp4",f"{C}/leg.ass",f"{C}/imagem.mp4",FIM,TOT,INI[2],TROCA,trecho(0,FUNDO))
     for m,nome in ((2,""),("sem","_sem-musica")):
-        run(["-i",f"{C}/imagem.mp4","-i",f"{C}/mix{m}.wav","-map","0:v","-map","1:a","-c:v","copy","-c:a","aac","-b:a","256k","-movflags","+faststart",f"output/hugo-almeida_v15{nome}.mp4"])
+        run(["-i",f"{C}/imagem.mp4","-i",f"{C}/mix{m}.wav","-map","0:v","-map","1:a","-c:v","copy","-c:a","aac","-b:a","256k","-movflags","+faststart",f"output/hugo-almeida_v16{nome}.mp4"])
     print("ok",DUR)
