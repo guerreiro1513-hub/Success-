@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""v11: vídeo 1 -> vídeo 2 -> vídeo 3, falas contínuas e B-roll só por cima da voz.
+"""v12: vídeo 1 -> vídeo 2 -> vídeo 3, falas contínuas e B-roll só por cima da voz.
 Antes: ./juntar_falas.sh. Para trocar a ordem dos B-rolls, mexa em TRECHOS.
 
 ATENÇÃO: as abas do notebook (03_ e 04_) mostram nome de paciente, os quadros (05_)
@@ -43,7 +43,7 @@ TRECHOS=[
  fala(3,INICIO3,121,1.0,1.03,.5,.42),
  fala(3,177,210,1.15,1.19,.46,0),                                                             # frase e WhatsApp em 3D
 ]
-QV={1:346,2:627,3:331}; INI={1:0,2:346,3:973}; FALA=1304; FIM=1296; TOT=FIM+72; DUR=TOT/FPS   # a cena final entra em FIM, com fusão
+QV={1:346,2:627,3:331}; INI={1:0,2:346,3:973}; FALA=1304; FIM=1296; TOT=FIM+90; DUR=TOT/FPS   # a cena final entra em FIM, com fusão
 def run(a): subprocess.run(["ffmpeg","-v","error","-y"]+a,check=True)
 def trecho(i,t):
     h=hashlib.md5((json.dumps(t,sort_keys=True)+LOOK).encode()).hexdigest()[:8]
@@ -126,8 +126,8 @@ def audio():
         run(["-ss",ss,"-t",f"{d:.4f}","-i",F%v,"-vn","-af",base+f",loudnorm=I=-16:TP=-1.5:LRA=9:measured_I={m['input_i']}:measured_TP={m['input_tp']}:measured_LRA={m['input_lra']}:measured_thresh={m['input_thresh']}:offset={m['target_offset']}:linear=true,aresample=48000,afade=t=in:d=0.02,afade=t=out:st={d-.04:.3f}:d=0.04,apad,atrim=0:{d:.5f}","-ac","2",f"{C}/voz{v}.wav"])
     run(["-i",f"{C}/voz1.wav","-i",f"{C}/voz2.wav","-i",f"{C}/voz3.wav","-filter_complex",# cada fala entra no quadro exato: emendar uma na outra acumulava até 44 ms de adianto
          "".join(f"[{v-1}]adelay={round(INI[v]*48000/FPS)}S:all=1[a{v}];" for v in INI)+f"[a1][a2][a3]amix=3:normalize=0:duration=longest,apad,atrim=0:{DUR:.4f}",f"{C}/voz.wav"])
-    for m in (0,1,2,3):   # 0 = sem música, para usar a faixa pela biblioteca do Instagram
-        if m:
+    for m in (2,"sem"):   # 2 = música escolhida; sem = só a voz, para usar a faixa pela biblioteca do Instagram
+        if m!="sem":
             trilha(m)
             run(["-i",f"{C}/voz.wav","-i",f"{C}/trilha{m}.wav","-filter_complex",
               f"[0]asplit[v][k];[1]atrim=0:{DUR:.4f},loudnorm=I=-24:TP=-4:LRA=7,aresample=48000,volume='if(lt(t,{FIM/FPS:.2f}),1,1.5)':eval=frame,afade=t=in:d=0.15,afade=t=out:st={DUR-1.1:.3f}:d=1.1[m];"
@@ -148,6 +148,6 @@ if __name__=="__main__":
     run(["-f","concat","-safe","0","-i",f"{C}/l.txt","-c","copy",f"{C}/mudo.mp4"])
     legenda(); audio()
     import compor; compor.faz(f"{C}/mudo.mp4",f"{C}/leg.ass",f"{C}/imagem.mp4",FIM,TOT)
-    for m,nome in ((2,""),(1,"_musica1"),(3,"_musica3"),(0,"_sem-musica")):
-        run(["-i",f"{C}/imagem.mp4","-i",f"{C}/mix{m}.wav","-map","0:v","-map","1:a","-c:v","copy","-c:a","aac","-b:a","256k","-movflags","+faststart",f"output/hugo-almeida_v11{nome}.mp4"])
+    for m,nome in ((2,""),("sem","_sem-musica")):
+        run(["-i",f"{C}/imagem.mp4","-i",f"{C}/mix{m}.wav","-map","0:v","-map","1:a","-c:v","copy","-c:a","aac","-b:a","256k","-movflags","+faststart",f"output/hugo-almeida_v12{nome}.mp4"])
     print("ok",DUR)
