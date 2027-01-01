@@ -2,6 +2,7 @@
 import subprocess,os,numpy as np,cv2
 W,H=1080,1920; T3="_cache/3d/"
 CENAS={"logo":(80,120),"cta":(1146,174)}          # cena: (quadro inicial, duração)
+ESCALA={"logo":(.65,540,410)}                   # cena: (tamanho, centro x, altura fixa): logo discreta, sem disputar com a fala
 class Recorte:
     def __init__(s):
         from ai_edge_litert.interpreter import Interpreter
@@ -14,8 +15,12 @@ class Recorte:
         mg,mp=B(g),B(p); a=(B(g*p)-mg*mp)/(B(g*g)-mg*mg+1e-4); q=B(a)*g+B(mp-a*mg)
         q=np.clip((q-.35)/.4,0,1); s.ant=q if s.ant is None else .75*q+.25*s.ant
         return cv2.resize(s.ant,(W,H))
-def poe(f,png,masc,forca=.42):
-    o=cv2.imread(png,cv2.IMREAD_UNCHANGED).astype(np.float32); a=o[...,3:]/255
+def poe(f,png,masc,forca=.42,esc=None):
+    o=cv2.imread(png,cv2.IMREAD_UNCHANGED).astype(np.float32)
+    if esc:   # reduz com a cor já multiplicada pela transparência: sem borda escura
+        z,cx,cy=esc; o[...,:3]*=o[...,3:]/255; p=cv2.resize(o,None,fx=z,fy=z,interpolation=cv2.INTER_AREA); h,w=p.shape[:2]
+        x,y=round(cx*(1-z)),round(cy*(1-z)); o=np.zeros_like(o); o[y:y+h,x:x+w]=p; o[...,:3]/=np.maximum(o[...,3:]/255,1e-3)
+    a=o[...,3:]/255
     liv=1.0 if masc is None else (1-masc)[...,None]
     sb=cv2.GaussianBlur(np.roll(a[...,0],(16,8),(0,1)),(0,0),13)[...,None]*forca*liv
     f=f*(1-sb); a=a*liv; return f*(1-a)+o[...,:3]*a
@@ -40,7 +45,7 @@ def faz(ent,leg,sai,FIM,TOT,PASSA,TROCA,FUNDO):
         for k,(i,q) in CENAS.items():
             if i<=n<i+q:
                 m=R[k](f); m[1000:]=0                      # o número fica na frente do jaleco
-                g=poe(f.astype(np.float32),f"{T3}{k}_{n-i:04d}.png",m)
+                g=poe(f.astype(np.float32),f"{T3}{k}_{n-i:04d}.png",m,esc=ESCALA.get(k))
         if PASSA-10<=n<PASSA: g=atravessa(f,((n-PASSA+11)/10)**2,False)
         elif PASSA<=n<PASSA+8: g=atravessa(f,(1-(n-PASSA+1)/9)**2,True)
         for q in TROCA:   # troca rápida: zoom com rastro, sem clarão

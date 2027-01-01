@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""v16: vídeo 1 -> "vem comigo" + porta -> vídeo 2 -> vídeo 3, falas contínuas e B-roll só por cima da voz.
+"""v17: vídeo 1 -> "vem comigo" + porta -> vídeo 2 -> vídeo 3, falas contínuas e B-roll só por cima da voz.
 Antes: ./juntar_falas.sh. Para trocar a ordem dos B-rolls, mexa em TRECHOS.
 
 ATENÇÃO: as abas do notebook (03_ e 04_) mostram nome de paciente, os quadros (05_)
@@ -184,5 +184,5 @@ if __name__=="__main__":
     legenda(); audio()
     import compor; compor.faz(f"{C}/mudo.mp4",f"{C}/leg.ass",f"{C}/imagem.mp4",FIM,TOT,INI[2],TROCA,trecho(0,FUNDO))
     for m,nome in ((2,""),("sem","_sem-musica")):
-        run(["-i",f"{C}/imagem.mp4","-i",f"{C}/mix{m}.wav","-map","0:v","-map","1:a","-c:v","copy","-c:a","aac","-b:a","256k","-movflags","+faststart",f"output/hugo-almeida_v16{nome}.mp4"])
+        run(["-i",f"{C}/imagem.mp4","-i",f"{C}/mix{m}.wav","-map","0:v","-map","1:a","-c:v","copy","-c:a","aac","-b:a","256k","-movflags","+faststart",f"output/hugo-almeida_v17{nome}.mp4"])
     print("ok",DUR)
