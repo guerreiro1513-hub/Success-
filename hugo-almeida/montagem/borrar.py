@@ -4,6 +4,7 @@ import subprocess,sys,os,numpy as np,cv2
 W,H=2160,3840
 ALVOS={
  "video2":dict(src="falas/inteiros/video2.mov",a=0,n=200,ref=30,busca=70,modelo=(1000,520,300,420),caixas=[(1018,540,250,390,26)]),
+ "video2b":dict(src="falas/inteiros/video2.mov",a=13.5,n=136,ref=45,busca=70,modelo=(1094,724,300,420),caixas=[(1112,744,250,390,26)]),
  "scanner":dict(src="broll/03_tecnologia-scanner.mov",a=.6,n=70,ref=12,busca=90,modelo=(420,2080,480,330),
                 caixas=[(1130,2185,80,140,26)],
                 # faixa das abas e do endereço: borrada só dentro do contorno, sem vazar na moldura

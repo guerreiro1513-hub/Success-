@@ -19,17 +19,17 @@ def poe(f,png,masc,forca=.42):
     liv=1.0 if masc is None else (1-masc)[...,None]
     sb=cv2.GaussianBlur(np.roll(a[...,0],(16,8),(0,1)),(0,0),13)[...,None]*forca*liv
     f=f*(1-sb); a=a*liv; return f*(1-a)+o[...,:3]*a
-def atravessa(f,k,entra):
+def atravessa(f,k,entra,luz=.62,zs=.55,ze=.22):
     """Transição: a câmera "entra" pela porta. k 0..1 = força; zoom com rastro + clarão da sala."""
-    c=(W*.5,H*.36); z=1+(.55 if not entra else .22)*k; r=.16*k; f=f.astype(np.float32); o=np.zeros_like(f); N=25
+    c=(W*.5,H*.36); z=1+(zs if not entra else ze)*k; r=.16*k; f=f.astype(np.float32); o=np.zeros_like(f); N=25
     for i in range(N):
         e=z*(1+r*i/(N-1)); M=np.float32([[e,0,c[0]*(1-e)],[0,e,c[1]*(1-e)]]); o+=cv2.warpAffine(f,M,(W,H),flags=cv2.INTER_LINEAR,borderMode=cv2.BORDER_REPLICATE)
-    return o/N*(1-.62*k**2)+np.array([255,252,248],np.float32)*.62*k**2
-def faz(ent,leg,sai,FIM,TOT,PASSA):
+    return o/N*(1-luz*k**2)+np.array([255,252,248],np.float32)*luz*k**2
+def faz(ent,leg,sai,FIM,TOT,PASSA,TROCA,FUNDO):
     le=subprocess.Popen(["ffmpeg","-v","error","-i",ent,"-vf","scale=in_color_matrix=bt709:in_range=tv,format=bgr24","-f","rawvideo","-"],stdout=subprocess.PIPE)
     gr=subprocess.Popen(["ffmpeg","-v","error","-y","-f","rawvideo","-pix_fmt","bgr24","-s",f"{W}x{H}","-r","30","-i","-","-vf",f"scale=out_color_matrix=bt709:out_range=tv,format=yuv420p,ass={leg}","-colorspace","bt709","-color_primaries","bt709","-color_trc","bt709","-color_range","tv","-c:v","libx264","-crf","17","-preset","medium","-maxrate","16M","-bufsize","32M",sai],stdin=subprocess.PIPE)
     R={k:Recorte() for k in CENAS}
-    fundo=cv2.VideoCapture([os.path.join(os.path.dirname(ent),x) for x in os.listdir(os.path.dirname(ent)) if x.startswith("recepcao_")][0]).read()[1]
+    fundo=cv2.VideoCapture(FUNDO).read()[1]
     # fundo da cena final: a recepção da clínica, desfocada e no azul da logo
     b=cv2.GaussianBlur(fundo,(0,0),26).astype(np.float32)/255; l=b.mean(2,keepdims=True); b=(.45*b+.55*l)*np.array([.62,.30,.16],np.float32)+np.array([.085,.03,.012],np.float32)
     yy,xx=np.mgrid[0:H,0:W]; v=1-.55*np.clip(((xx-W/2)/(W*.9))**2+((yy-H/2)/(H*.62))**2,0,1); b=b*v[...,None]*255
@@ -43,6 +43,9 @@ def faz(ent,leg,sai,FIM,TOT,PASSA):
                 g=poe(f.astype(np.float32),f"{T3}{k}_{n-i:04d}.png",m)
         if PASSA-10<=n<PASSA: g=atravessa(f,((n-PASSA+11)/10)**2,False)
         elif PASSA<=n<PASSA+8: g=atravessa(f,(1-(n-PASSA+1)/9)**2,True)
+        for q in TROCA:   # troca rápida: zoom com rastro, sem clarão
+            if q-5<=n<q: g=atravessa(g,((n-q+6)/5)**2,False,0,.30)
+            elif q<=n<q+6: g=atravessa(g,(1-(n-q+1)/7)**2,True,0,.30,.16)
         if n>=FIM:
             z=1.06+.0006*(n-FIM); M=np.float32([[z,0,W/2*(1-z)],[0,z,H/2*(1-z)]]); c=cv2.warpAffine(b.astype(np.float32),M,(W,H),flags=cv2.INTER_LINEAR)
             c+=np.random.default_rng(n).normal(0,1.1,(H,W,1)).astype(np.float32)   # grão fino: evita faixas no degradê
