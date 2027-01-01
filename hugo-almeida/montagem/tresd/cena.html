@@ -1,0 +1,54 @@
+<!doctype html><body style="margin:0;background:transparent"><canvas id=c width=1080 height=1920></canvas>
+<script type="importmap">{"imports":{"three":"/nm/three/build/three.module.js","three/addons/":"/nm/three/examples/jsm/"}}</script>
+<script src="/nm/opentype.js/dist/opentype.js"></script>
+<script type="module">
+import * as T from 'three';import {SVGLoader} from 'three/addons/loaders/SVGLoader.js';import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
+const W=1080,H=1920,r=new T.WebGLRenderer({canvas:document.getElementById('c'),alpha:true,antialias:true,preserveDrawingBuffer:true,premultipliedAlpha:false});
+r.setSize(W,H,false);r.setClearColor(0,0);r.toneMapping=T.NoToneMapping;
+const s=new T.Scene(),fov=24,D=H/2/Math.tan(fov*Math.PI/360),cam=new T.PerspectiveCamera(fov,W/H,10,9000);cam.position.z=D;
+const pm=new T.PMREMGenerator(r);s.environment=pm.fromScene(new RoomEnvironment(),.04).texture;s.environmentIntensity=.22;
+s.add(new T.AmbientLight(0xffffff,1.25));const k=new T.DirectionalLight(0xffffff,1.55);k.position.set(-500,900,1400);s.add(k);
+const brilho=new T.PointLight(0xffffff,0,0,0);s.add(brilho);
+const AZ=0x0a8fff,AZ2=0x0453b0,NV=0x0a1f4d,NV2=0x050f2a,BR=0xffffff,BR2=0x7fa3cf,VD=0x25d366,VD2=0x0e8a40;
+const mat=(c,c2)=>[new T.MeshPhysicalMaterial({color:c,metalness:.1,roughness:.28,specularIntensity:.3,clearcoat:c===NV?.05:.3,clearcoatRoughness:.2}),new T.MeshPhysicalMaterial({color:c2,metalness:.25,roughness:.35})];
+function malha(shapes,sc,prof,m){ // centra, desvira o eixo Y do SVG
+  const g=new T.ExtrudeGeometry(shapes,{depth:prof/sc,bevelEnabled:true,bevelThickness:prof*.16/sc,bevelSize:prof*.07/sc,bevelSegments:4,curveSegments:10});
+  const n=g.index?g.toNonIndexed():g;for(const a of Object.values(n.attributes)){const q=a.itemSize;for(let i=0;i<a.count;i+=3)for(let j=0;j<q;j++){const x=a.array[(i+1)*q+j];a.array[(i+1)*q+j]=a.array[(i+2)*q+j];a.array[(i+2)*q+j]=x}}
+  n.scale(sc,-sc,sc);n.computeVertexNormals();n.computeBoundingBox();const b=n.boundingBox,c=b.getCenter(new T.Vector3());n.translate(-c.x,-c.y,-c.z);
+  const o=new T.Mesh(n,m);o.userData={x:c.x,y:c.y,w:b.max.x-b.min.x,h:b.max.y-b.min.y};return o}
+const L=new SVGLoader(),formas=t=>L.parse(t).paths.flatMap(p=>SVGLoader.createShapes(p));
+const cx=q=>{const b=new T.Box2().setFromPoints(q.getPoints());return [b.min.x,b.max.x]};
+const fonte=async u=>opentype.parse(await(await fetch(u)).arrayBuffer());
+const mont=await fonte('/w/mont.ttf'),open=await fonte('/w/open.ttf');
+const azul=formas(await(await fetch('/t/azul.svg')).text()),branco=formas(await(await fetch('/t/branco.svg')).text()),zap=formas(await(await fetch('/nm/simple-icons/icons/whatsapp.svg')).text());
+// cada peça: malha com pos final e atraso
+const grupo=()=>{const g=new T.Group();g.userData.p=[];s.add(g);return g};
+function poe(g,o,x,y,at){o.userData.fx=x;o.userData.fy=y;o.userData.at=at;g.add(o);g.userData.p.push(o)}
+function texto(g,t,f,tam,y,m,prof,at,passo,track=0,x0=null){const gl=[];let x=0;for(const ch of t){const G=f.charToGlyph(ch);const d=G.getPath(x,0,tam).toPathData(3);if(d)gl.push([d,x]);x+=G.advanceWidth*tam/f.unitsPerEm+track}
+  const larg=x-track,ini=x0===null?-larg/2:x0;gl.forEach(([d],i)=>{const o=malha(formas(`<svg xmlns="http://www.w3.org/2000/svg"><path d="${d}"/></svg>`),1,prof,m);poe(g,o,ini+o.userData.x,y+o.userData.y,at+i*passo)});return larg}
+function logo(g,larg,y,escuro,at){ // empilhada: símbolo / HUGO ALMEIDA / assinatura
+  const e=larg/(960*3),ic=azul.filter(q=>cx(q)[1]<590*3),hu=azul.filter(q=>cx(q)[0]>630*3),esc=larg*(escuro?.56:.44)/(490*3);
+  const o=malha(ic,esc,26,mat(AZ,AZ2));const hi=o.userData.h;poe(g,o,0,y+hi/2+larg*.085,at);
+  const nome=[...hu.map(q=>[q,AZ,AZ2]),...branco.map(q=>[q,escuro?BR:NV,escuro?BR2:NV2])].sort((a,b)=>cx(a[0])[0]-cx(b[0])[0]);
+  nome.forEach(([q,c,c2],i)=>{const l=malha([q],e,26,mat(c,c2));poe(g,l,l.userData.x-1126*3*e,y+l.userData.y+408*3*e,at+.12+i*.035)});
+  const tg=larg*.0475;texto(g,'Ortodontia de Alta Performance',open,tg,y-larg*.095,mat(escuro?BR:NV,escuro?BR2:NV2),5,at+.45,.008,larg*.0088)}
+const C={};
+C.logo=()=>{const g=grupo();logo(g,880,H/2-388,false,0);g.userData.sai=2.05;return [g]};
+C.cta=()=>{const a=grupo();texto(a,'O sorriso dos',mont,124,H/2-275,mat(NV,NV2),30,0,.022,-1);texto(a,'seus sonhos.',mont,142,H/2-430,mat(AZ,AZ2),34,.22,.022,-1);a.userData.sai=5.15;
+  const b=grupo();const z=malha(zap,112/24,26,mat(VD,VD2));const t='(65) 99962-3114',tam=84;let w=0;for(const c of t)w+=mont.charToGlyph(c).advanceWidth*tam/mont.unitsPerEm;const tot=112+22+w,x=-tot/2-48;   // à esquerda: fica no jaleco, fora da tela do notebook
+  const y=H/2-1365;poe(b,z,x+56,y+30,1.38);texto(b,t,mont,tam,y,mat(NV,NV2),24,1.46,.022,0,x+134);b.userData.sai=5.2;return [a,b]};
+C.fim=()=>{const g=grupo();logo(g,960,70,true,.1);const b=grupo();const z=malha(zap,84/24,20,mat(VD,VD2)),t='(65) 99962-3114',tam=70;let w=0;for(const c of t)w+=mont.charToGlyph(c).advanceWidth*tam/mont.unitsPerEm;const x=-(84+20+w)/2;
+  poe(b,z,x+42,-245,.75);texto(b,t,mont,tam,-270,mat(BR,BR2),18,.8,.015,0,x+104);return [g,b]};
+const fora=x=>1-Math.pow(1-x,4),volta=x=>{const c=1.25;return 1+(c+1)*Math.pow(x-1,3)+c*Math.pow(x-1,2)},lim=x=>Math.min(1,Math.max(0,x));
+let gs=[];window.monta=n=>{gs.forEach(g=>s.remove(g));gs=C[n]();window.nome=n};
+window.quadro=(t,pedir=0)=>{gs.forEach((g,gi)=>{
+  for(const o of g.userData.p){const u=o.userData,e=lim((t-u.at)/.62);let sai=0;if(g.userData.sai)sai=lim((t-g.userData.sai-u.fx/W*.10-.05)/.34);
+    o.visible=e>0&&sai<1;const v=volta(e),q=sai*sai;o.rotation.set((1-v)*-1.75+q*1.6,(1-fora(e))*.5,0);o.position.set(u.fx,u.fy-(1-fora(e))*46+q*36,-(1-fora(e))*260-q*160);const k=.55+.45*fora(e);o.scale.setScalar(k*(1-.3*q))}
+  // balanço lento em torno do próprio centro: é o que denuncia o volume
+  const ps=g.userData.p,cy=ps.reduce((a,o)=>a+o.userData.fy,0)/ps.length;const ry=.17*Math.cos(t*1.15+gi*.7+.35),rx=.055*Math.sin(t*1.3+.6);
+  g.rotation.set(rx,ry,0);g.position.set(0,cy-cy*Math.cos(rx),0)});
+  const b=(t-.75)/1.3;brilho.intensity=b>0&&b<1?1.6*Math.sin(Math.PI*b):0;brilho.position.set(-900+1800*b,500,420);
+  // câmera olha para cada bloco de frente (sem distorcer o que está no alto da tela)
+  r.render(s,cam);return pedir?r.domElement.toDataURL('image/png'):1};
+window.pronto=1;
+</script>
