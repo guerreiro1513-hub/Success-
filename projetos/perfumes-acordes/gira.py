@@ -1,6 +1,6 @@
 """Renderiza so' a area do frasco girando. uso: gira.py <frasco> <pasta> <passo i/n> ; placa.png = quadro inteiro (frente)"""
 import sys,os,time; from cenas import *; from bpy_extras.object_utils import world_to_camera_view as wv
-NR=66; LENTO=52                                   # quadros girando; a partir de LENTO em resolucao cheia
+NR=66; LENTO=44                                   # quadros girando; a partir de LENTO em resolucao cheia
 def ang(i): u=i/(NR-1); return -300*(1-u)**2.6     # termina de frente, freando
 if __name__=='__main__':
     k,out,sel=sys.argv[1:4]; os.makedirs(out,exist_ok=True); q=[x for x in(['placa']+list(range(NR)) if sel=='tudo' else [int(x) if x!='placa' else x for x in sel.split(',')]) if not os.path.exists(f'{out}/{x if x=="placa" else "%03d"%x}.png')]
