@@ -1,7 +1,7 @@
 """Coloca o 3D no vídeo: atrás da cabeça do Hugo (recorte local), com sombra, e a cena final."""
 import subprocess,os,numpy as np,cv2
 W,H=1080,1920; T3="_cache/3d/"
-CENAS={"logo":(80,80),"cta":(1094,174)}          # cena: (quadro inicial, duração)
+CENAS={"logo":(80,120),"cta":(1094,174)}          # cena: (quadro inicial, duração)
 class Recorte:
     def __init__(s):
         from ai_edge_litert.interpreter import Interpreter

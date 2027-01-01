@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""v12: vídeo 1 -> vídeo 2 -> vídeo 3, falas contínuas e B-roll só por cima da voz.
+"""v13: vídeo 1 -> vídeo 2 -> vídeo 3, falas contínuas e B-roll só por cima da voz.
 Antes: ./juntar_falas.sh. Para trocar a ordem dos B-rolls, mexa em TRECHOS.
 
 ATENÇÃO: as abas do notebook (03_ e 04_) mostram nome de paciente, os quadros (05_)
@@ -23,22 +23,23 @@ INICIO3=56   # o começo do vídeo 3 (Hugo no computador) virou B-roll de "escan
 TRECHOS=[
  # VÍDEO 1 (346)
  fala(1,0,78,1.0,1.02,.5,.33),
- fala(1,78,82,1.2,1.24,.5,0),                                                                 # logo 3D acima da cabeça
- dict(br("fachada",B+"01_fachada.mov",.0,54,1.2,1.2,.583,.583,cc(1.0995,.9857,.8893),.72,-3),suave=1), # "em tratamentos ortodônticos de"
- br("quadros",B+"05_quadros.mov",2.2,48,2.2,2.2,.5,.378,cc(.9826,1.0037,1.0164)),             # "adultos e crianças"
- br("recepcao",B+"02_recepcao.mov",3.0,44,1.03,1.06,.5,.5,cc(.944,1.0076,1.1125)),            # "desde os casos mais simples"
- br("consultorio2",M+"05_consultorio-02-bancada.mov",1.6,40,1.30,1.34,1.0,.45,cc(.99,.985,1.05,",eq=brightness=0.02:gamma=1.10")), # "aos mais complexos"
+ fala(1,78,122,1.2,1.25,.5,0),                                                                # logo 3D acima da cabeça
+ dict(br("fachada",B+"01_fachada.mov",.0,26,1.2,1.2,.583,.583,cc(1.0995,.9857,.8893),.72,-3),suave=1), # "ortodônticos de"
+ dict(br("adulto",B+"05_quadros.mov",3.5,22,2.25,2.25,.53,.372,cc(.9826,1.0037,1.0164),.8),cx1=.445),  # "adultos": o recorte acompanha o quadro
+ dict(br("crianca",B+"05_quadros.mov",1.65,54,2.2,2.2,.73,.395,cc(.9826,1.0037,1.0164),.5),cx1=.39),  # "crianças, desde os casos mais simples"
+ br("consultorio2",M+"05_consultorio-02-bancada.mov",1.6,44,1.30,1.36,1.0,.45,cc(.99,.985,1.05,",eq=brightness=0.02:gamma=1.10")), # "aos mais complexos"
  # VÍDEO 2 (627)
  fala(2,0,57,1.0,1.02,.5,.42,LIMPO+"video2.mp4"),
  fala(2,57,139,1.12,1.16,.5,.44,LIMPO+"video2.mp4"),                                          # "você vai me contar..."
  fala(3,6,49,1.0,1.05,.6,.5,k="hugo_computador"),                                             # "escaneamento intraoral"
  br("scan3d",LIMPO+"scanner.mp4",.1,56,1.35,1.40,.37,.53,cc(.977,.9991,1.0865,",eq=brightness=0.03:gamma=1.10")),  # "algumas fotos"
- br("instrumentos",B+"07_instrumentos.mov",.6,58,1.45,1.52,.55,.62,cc(.9847,.9998,1.0504)),   # "exames complementares"
- br("modelos",B+"06_prateleira-premio.mov",1.62,54,2.0,2.0,.68,.70,cc(.8805,1.0258,1.1803),.88), # "radiografias"
- br("espera",B+"02_recepcao.mov",.8,36,1.03,1.05,.5,.5,cc(.944,1.0076,1.1125)),               # "e será remarcada"
- br("logo",M+"01_recepcao-logo-midori.mov",4.2,37,1.0,1.04,.5,.45,cc(.90,1.0,1.28,",eq=brightness=0.05:gamma=1.18")), # "segunda consulta"
+ br("scan_perto",LIMPO+"scanner.mp4",.3,58,2.2,2.6,.34,.56,cc(.977,.9991,1.0865,",eq=brightness=0.03:gamma=1.10")),  # "exames complementares"
+ br("modelos",B+"06_prateleira-premio.mov",.95,54,1.9,1.9,.80,.78,cc(.8805,1.0258,1.1803),.6),       # "como as radiografias": passeio pela fileira de modelos
+ br("recepcao",B+"02_recepcao.mov",3.2,25,1.03,1.14,.5,.5,cc(.944,1.0076,1.1125),1.3),               # "e será remarcada": três takes rápidos
+ br("espera",B+"02_recepcao.mov",1.1,22,1.14,1.03,.5,.5,cc(.944,1.0076,1.1125)),
+ br("logo",M+"01_recepcao-logo-midori.mov",4.2,26,1.0,1.14,.5,.40,cc(.90,1.0,1.28,",eq=brightness=0.05:gamma=1.18")),
  br("consultorio",M+"04_consultorio-01-janela.mov",.4,70,1.0,1.04,.5,.5,cc(.99,.985,1.05,",eq=brightness=0.02:gamma=1.10")), # "dúvidas"
- br("alinhador",B+"04_tecnologia-alinhador.mov",1.5,71,1.2,1.2,.55,.52,cc(.9419,1.0124,1.0651)), # "tratamentos que podem ser realizados"
+ dict(br("alinhador",B+"04_tecnologia-alinhador.mov",1.0,71,1.65,1.75,.46,.50,cc(.9419,1.0124,1.0651)),cx1=.40), # "podem ser realizados": fechado nas mãos
  # VÍDEO 3 (331): espaço da animação 3D
  fala(3,INICIO3,121,1.0,1.03,.5,.42),
  fala(3,177,210,1.15,1.19,.46,0),                                                             # frase e WhatsApp em 3D
@@ -56,7 +57,7 @@ def trecho(i,t):
     if t.get("rot"): f.append(f"rotate={t['rot']}*PI/180:ow=iw:oh=ih:bilinear=1,crop=iw*.91:ih*.91")
     f+=["scale=2160:3840:flags=lanczos"]
     z=f"({t['z0']}+({t['z1']}-{t['z0']})*on/{n})"
-    f+=[f"zoompan=z='{z}':x='max(0,min(iw-iw/zoom,iw*{t['cx']}-iw/zoom/2))':y='max(0,min(ih-ih/zoom,ih*{t['cy']}-ih/zoom/2))':d=1:s=1080x1920:fps={FPS}",
+    f+=[f"zoompan=z='{z}':x='max(0,min(iw-iw/zoom,iw*({t['cx']}+({t.get('cx1',t['cx'])}-{t['cx']})*on/{n})-iw/zoom/2))':y='max(0,min(ih-ih/zoom,ih*{t['cy']}-ih/zoom/2))':d=1:s=1080x1920:fps={FPS}",
         t["wb"],LOOK,"setsar=1,format=yuv420p"]
     run(["-ss",f"{t['a']:.4f}","-i",t["src"],"-an","-vf",",".join(f),"-frames:v",str(n),"-c:v","libx264","-crf","13","-preset","fast",tmp])
     k=int(subprocess.run(["ffprobe","-v","error","-count_packets","-select_streams","v","-show_entries","stream=nb_read_packets","-of","csv=p=0",tmp],capture_output=True,text=True).stdout)
@@ -64,8 +65,8 @@ def trecho(i,t):
     os.replace(tmp,o); return o
 # ---------- legenda em blocos: "p" = linha pequena, "g" = linha grande. Cada palavra
 # acende no instante em que é falada (palavras.json). Último campo = altura da base.
-LEG={1:[[("p","Olá, sou o"),("g","Dr. Hugo Almeida")],[("p","ortodontista com mais de"),("g","25 anos")],[("p","de experiência")],[("p","em tratamentos"),("p","ortodônticos de"),1640],
- [("g","adultos e crianças"),470],[("p","desde os casos"),("g","mais simples")],[("p","aos"),("g","mais complexos")]],
+LEG={1:[[("p","Olá, sou o"),("g","Dr. Hugo Almeida")],[("p","ortodontista com mais de"),("g","25 anos")],[("p","de experiência")],[("p","em tratamentos"),("p","ortodônticos de"),1500],
+ [("g","adultos e crianças"),470],[("p","desde os casos"),("g","mais simples"),520],[("p","aos"),("g","mais complexos")]],
 2:[[("p","Na"),("g","consulta inicial")],[("p","você vai me contar"),("p","quais são todas as"),("g","suas queixas,")],[("p","faremos o"),("g","exame clínico"),("p","detalhado")],
  [("p","com"),("g","escaneamento"),("g","intraoral,")],[("p","tiraremos"),("g","algumas fotos")],[("p","e solicitaremos alguns"),("p","exames complementares")],
  [("p","como as"),("g","radiografias")],[("p","e será remarcada uma"),("g","segunda consulta")],[("p","para esclarecermos"),("g","todas as dúvidas")],[("p","e tipos de"),("g","tratamentos")],[("p","que podem ser realizados.")]],
@@ -115,6 +116,24 @@ def trilha(m):
         b=a[fim-volta-fx:fim]; r=np.linspace(0,np.pi/2,fx,dtype=np.float32)[:,None]
         o=np.vstack([o[:-fx],o[-fx:]*np.cos(r)+b[:fx]*np.sin(r),b[fx:]])
     subprocess.run(["ffmpeg","-v","error","-y","-f","f32le","-ar","48000","-ac","2","-i","-",f"{C}/trilha{m}.wav"],input=o.astype(np.float32).tobytes(),check=True)
+BAIXA,ALTA=-14,2   # dB na trilha: enquanto fala / sem fala
+def volume_por_fala():
+    """Música baixa durante a fala e mais alta em toda pausa de 0,35 s ou mais (e na cena final)."""
+    import numpy as np
+    le=lambda f:np.frombuffer(subprocess.run(["ffmpeg","-v","error","-i",f,"-ac","2","-ar","48000","-f","f32le","-"],capture_output=True).stdout,np.float32).reshape(-1,2)
+    W=json.load(open("montagem/palavras.json")); P=sorted((INI[v]/FPS-(INICIO3/FPS if v==3 else 0)+a,INI[v]/FPS-(INICIO3/FPS if v==3 else 0)+b) for v in INI for _,a,b in W[str(v)])
+    pausas=[]; z=0
+    for a,b in P+[(DUR,DUR)]:
+        if a-z>=.35: pausas.append((z,a))
+        z=max(z,b)
+    print("pausas com música alta:",[(round(a,2),round(b,2)) for a,b in pausas])
+    v,m=le(f"{C}/voz.wav"),le(f"{C}/cama.wav"); n=min(len(v),len(m)); t=np.arange(n)/48000; g=np.zeros(n)
+    for a,b in pausas:   # sobe em 0,25 s e já está baixa quando a próxima palavra começa
+        sobe=np.clip((t-a)/.25,0,1) if a>0 else np.ones(n); desce=np.clip((b-t)/.22,0,1) if b<DUR else 1
+        g=np.maximum(g,np.minimum(sobe,desce)*(t>=a)*(t<=b))
+    g=g*g*(3-2*g); ganho=10**((BAIXA+(ALTA-BAIXA)*g)/20)*np.clip(t/.15,0,1)*np.clip((DUR-t)/1.1,0,1)
+    o=(v[:n]+m[:n]*ganho[:,None]).astype(np.float32)
+    subprocess.run(["ffmpeg","-v","error","-y","-f","f32le","-ar","48000","-ac","2","-i","-","-c:a","pcm_f32le",f"{C}/pre.wav"],input=o.tobytes(),check=True)
 def audio():
     for v in (1,2,3):
         d=QV[v]/FPS; ss=f'{(INICIO3 if v==3 else 0)/FPS:.4f}'
@@ -129,9 +148,8 @@ def audio():
     for m in (2,"sem"):   # 2 = música escolhida; sem = só a voz, para usar a faixa pela biblioteca do Instagram
         if m!="sem":
             trilha(m)
-            run(["-i",f"{C}/voz.wav","-i",f"{C}/trilha{m}.wav","-filter_complex",
-              f"[0]asplit[v][k];[1]atrim=0:{DUR:.4f},loudnorm=I=-24:TP=-4:LRA=7,aresample=48000,volume='if(lt(t,{FIM/FPS:.2f}),1,1.5)':eval=frame,afade=t=in:d=0.15,afade=t=out:st={DUR-1.1:.3f}:d=1.1[m];"
-              f"[m][k]sidechaincompress=threshold=0.03:ratio=4:attack=20:release=300[d];[v][d]amix=2:normalize=0:duration=first,atrim=0:{DUR:.4f}",f"{C}/pre.wav"])
+            run(["-i",f"{C}/trilha{m}.wav","-af",f"atrim=0:{DUR:.4f},loudnorm=I=-24:TP=-4:LRA=7,aresample=48000",f"{C}/cama.wav"])
+            volume_por_fala()
         else: run(["-i",f"{C}/voz.wav",f"{C}/pre.wav"])
         e=subprocess.run(["ffmpeg","-hide_banner","-i",f"{C}/pre.wav","-af","ebur128=framelog=quiet","-f","null","-"],capture_output=True,text=True).stderr
         g=-13.4-float(e.split("I:")[-1].split("LUFS")[0])
@@ -149,5 +167,5 @@ if __name__=="__main__":
     legenda(); audio()
     import compor; compor.faz(f"{C}/mudo.mp4",f"{C}/leg.ass",f"{C}/imagem.mp4",FIM,TOT)
     for m,nome in ((2,""),("sem","_sem-musica")):
-        run(["-i",f"{C}/imagem.mp4","-i",f"{C}/mix{m}.wav","-map","0:v","-map","1:a","-c:v","copy","-c:a","aac","-b:a","256k","-movflags","+faststart",f"output/hugo-almeida_v12{nome}.mp4"])
+        run(["-i",f"{C}/imagem.mp4","-i",f"{C}/mix{m}.wav","-map","0:v","-map","1:a","-c:v","copy","-c:a","aac","-b:a","256k","-movflags","+faststart",f"output/hugo-almeida_v13{nome}.mp4"])
     print("ok",DUR)
