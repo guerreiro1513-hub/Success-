@@ -9,7 +9,7 @@ P=dict(  # acordes em ordem de destaque (fontes no LEIAME)
  givenchy=('GIVENCHY','Gentleman','',[('especiado',(206,68,34)),('couro',(96,48,30)),('amadeirado',(146,90,46)),('terroso',(92,74,58)),('animálico',(168,110,72))],(255,200,130)),
  ottoman=('MAISON ALHAMBRA','Chateau Ottoman','',[('amadeirado',(128,76,38)),('cítrico',(244,232,72)),('frutado',(236,92,52)),('especiado',(190,62,32)),('almiscarado',(222,210,236))],(255,220,160)),
  perseus=('MAISON ALHAMBRA','Perseus Exclusif','',[('amadeirado',(128,76,38)),('amendoado',(206,160,112)),('baunilha',(252,236,168)),('âmbar',(226,120,40)),('especiado',(190,62,32))],(205,190,255)))
-K=list(P); TOPO=dict(amber=575,dreams=560,givenchy=590,ottoman=595,perseus=425); LARG=[372,338,304,272,242]; BX,BY,BH=1008,930,78     # barras no espaco do fundo fixo
+K=list(P); TOPO=dict(amber=575,dreams=560,givenchy=590,ottoman=595,perseus=425); LARG=[396,372,348,324,300]; BX,BY,BH=1008,930,78     # barras no espaco do fundo fixo
 fonte=functools.lru_cache(None)(lambda n,t:ImageFont.truetype(FT+n,t))
 import glob; acha=lambda *k:os.path.basename([f for f in sorted(glob.glob(FT+'*')) if all(x in f.lower() for x in k)][0])
 MS,MB,CG=acha('montserrat','500'),acha('montserrat','700'),acha('cormorant','600','normal')
@@ -57,7 +57,7 @@ def cena(R,k,f):
     im=frasco(R,k,f); 
     if f>=30: im=im.copy(); [barra(im,k,j,f) for j in range(5)]
     p=sv((f-14)/32); z=1.13-.13*sv(f/46)+.035*sv((f-50)/70); cx=750+(960-750)*p; cy=TOPO[k]+490/z
-    lim=w/2/z; cx=min(cx,W-lim); cy=np.clip(cy,h/2/z,H-h/2/z); o=janela(im,float(cx),float(cy),float(z)); yy=np.linspace(0,1,h)[:,None,None]; o*=1-.42*np.clip(1-yy/.26,0,1)**1.3; po(o,k,f)
+    lim=w/2/z; cx=min(cx,W-lim); cy=np.clip(cy,h/2/z,H-h/2/z); o=janela(im,float(cx),float(cy),float(z)); yy=np.linspace(0,1,h)[:,None,None]; o*=1-dict(ottoman=.64,perseus=.66,dreams=.56).get(k,.42)*np.clip(1-yy/.26,0,1)**1.3; po(o,k,f)
     m,n,s=P[k][:3]; a=eo((f-5)/12); g=texto(m,MS,31,C,9); sobre(o,g,w//2-g.shape[1]//2,176-40+int(14*(1-a)),float(a)); a=eo((f-8)/14); g=texto(n,CG,122,V); sobre(o,g,w//2-g.shape[1]//2,210-40+int(26*(1-a)),float(a))
     if s: a=eo((f-12)/14); g=texto(s,MS,36,C,3); sobre(o,g,w//2-g.shape[1]//2,352-40+int(14*(1-a)),float(a))
     return o
@@ -65,7 +65,7 @@ def quadro(R,x):
     if x<GAN:   # gancho: um frasco por meia batida, girando rapido
         j,r=divmod(x,9); k=K[min(j,4)]; 
         if j>=5: r+=9*(j-5); j=4
-        r=x-9*j; im=frasco(R,k,min(6+r*2,40)); z=1.20-.008*r; o=janela(im,750.,1090.,z); o=lado(o,70*max(0,1-r/3)); o*=.86; po(o,k,x)
+        r=x-9*j; im=frasco(R,k,min(6+r*2,40)); z=1.20-.008*r; cy=max(TOPO[k]+390/z,h/2/z); o=janela(im,750.,float(cy),z); o=lado(o,70*max(0,1-r/3)); o*=.86; po(o,k,x)
         for i,t in enumerate(('Que cheiro','tem cada um?')): a=eo((x+6-i*4)/8); g=texto(t,CG,148,V,0,20); sobre(o,g,w//2-g.shape[1]//2,232+i*132-40,float(a))
         return o
     x-=GAN
@@ -83,4 +83,4 @@ def quadro(R,x):
     yy=np.linspace(0,1,h)[:,None,None]; o*=1-.62*np.clip(1-yy/.34,0,1)**1.1; a=eo((f-18)/14); g=texto('Qual você usaria?',CG,128,V,0,20); sobre(o,g,w//2-g.shape[1]//2,262-40+int(24*(1-a)),float(a)); a=eo((f-28)/14); g=texto('comenta aqui',MS,40,C,5); sobre(o,g,w//2-g.shape[1]//2,424-40,float(a)); return lado(o,max(0,1-f/5)*150)
 if __name__=='__main__':
     R,S,l=sys.argv[1:4]; os.makedirs(S,exist_ok=True); cv2.setNumThreads(1)
-    for x in map(int,l.split(',')): o=quadro(R,x); o=o+np.random.default_rng(x).normal(0,1.1,(h,w,1)); cv2.imwrite(f'{S}/{x:04d}.png',np.clip(o,0,255).astype(np.uint8),[1,1])
+    for x in map(int,l.split(',')): o=quadro(R,x); o=o+np.random.default_rng(x).normal(0,1.1,(h,w,1)); cv2.imwrite(f'{S}/{x:04d}.png',np.clip(o,0,255).astype(np.uint8),[cv2.IMWRITE_PNG_COMPRESSION,1])
