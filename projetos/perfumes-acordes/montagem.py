@@ -15,12 +15,13 @@ import glob; acha=lambda *k:os.path.basename([f for f in sorted(glob.glob(FT+'*'
 MS,MB,CG=acha('montserrat','500'),acha('montserrat','700'),acha('cormorant','600','normal')
 sv=lambda u:(lambda t:t*t*(3-2*t))(np.clip(u,0,1)); eo=lambda u:1-(1-np.clip(u,0,1))**3
 def volta(u): u=np.clip(u,0,1)-1; return 1+2.2*u**3+1.2*u**2
+def le(n): return cv2.imread(n+('.png' if os.path.exists(n+'.png') else '.webp'))   # render novo (png) ou guardado (webp)
 @functools.lru_cache(8)
-def placa(R,k): return cv2.imread(f'{R}/{k}/placa.png').astype(np.float32)
+def placa(R,k): return le(f'{R}/{k}/placa').astype(np.float32)
 @functools.lru_cache(12)
 def frasco(R,k,i):
     """fundo fixo + area do frasco no quadro i, com borda suave"""
-    i=min(i,NR-1); b=placa(R,k).copy(); n=f'{R}/{k}/{i:03d}'; a=cv2.imread(n+'.png')
+    i=min(i,NR-1); b=placa(R,k).copy(); n=f'{R}/{k}/{i:03d}'; a=le(n)
     x0,y0,x1,y1=map(int,open(n+'.txt').read().split()); 
     if a.shape[1]!=x1-x0: a=cv2.resize(a,(x1-x0,y1-y0),interpolation=cv2.INTER_CUBIC); g=cv2.GaussianBlur(a,(0,0),1.2); a=cv2.addWeighted(a,1.35,g,-.35,0)
     hh,ww=y1-y0,x1-x0; m=np.minimum(np.minimum(np.arange(ww),np.arange(ww)[::-1])[None]/16.,np.minimum(np.arange(hh)/10.,np.arange(hh)[::-1]/44.)[:,None]); m=sv(m)[...,None]; b[y0:y1,x0:x1]=a.astype(np.float32)*m+b[y0:y1,x0:x1]*(1-m); return b
@@ -71,16 +72,19 @@ def quadro(R,x):
     x-=GAN
     if x<5*BL:
         j,f=divmod(x,BL); o=cena(R,K[j],f); s=max(0,1-f/5)*(150 if j else 90)+max(0,(f-(BL-4))/4)*150; return lado(o,s)
-    f=x-5*BL; o=np.zeros((h,w,3),np.float32); L=w/5   # fecho: os cinco lado a lado
+    f=x-5*BL; o=fundo_fim(R).copy()   # fecho: os cinco inteiros, em cartoes (3 em cima, 2 embaixo)
     for j,k in enumerate(K):
-        u=eo((f-3*j)/16); im=frasco(R,k,NR-1); z=.405+.012*sv(f/FIM); a=np.float32([[z,0,(j+.5)*L-750*z],[0,z,1030-1110*z]]); M=cv2.getRotationMatrix2D((0,0),0,1)
-        zz=.95+.04*sv(f/FIM); fundo=cv2.warpAffine(im,np.float32([[zz,0,(j+.5)*L-750*zz],[0,zz,h/2+40-1040*zz]]),(w,h),flags=cv2.INTER_AREA,borderMode=cv2.BORDER_REPLICATE)
-        x0,x1=int(j*L),int((j+1)*L); dy=int((1-u)*h)*(1 if j%2 else -1); S=np.zeros((h,x1-x0,3),np.float32); src=fundo[:,x0:x1]
-        if dy>=0: S[dy:]=src[:h-dy]
-        else: S[:h+dy]=src[-dy:]
-        o[:,x0:x1]=S
-        if j: o[:,x0-2:x0+2]=np.array([150,200,235])*u*.8
-    yy=np.linspace(0,1,h)[:,None,None]; o*=1-.62*np.clip(1-yy/.34,0,1)**1.1; a=eo((f-18)/14); g=texto('Qual você usaria?',CG,128,V,0,20); sobre(o,g,w//2-g.shape[1]//2,262-40+int(24*(1-a)),float(a)); a=eo((f-28)/14); g=texto('comenta aqui',MS,40,C,5); sobre(o,g,w//2-g.shape[1]//2,424-40,float(a)); return lado(o,max(0,1-f/5)*150)
+        lw,x0=(336,24+j*348) if j<3 else (510,24+(j-3)*522); y0=(520,1152)[j>2]; hh=616; u=eo((f+6-4*j)/16)
+        if f+6<=4*j: continue
+        z=((.475 if k=='perseus' else .56)+.02*sv(f/FIM))*(1.12-.12*u); im=frasco(R,k,NR-1); c=cv2.warpAffine(im,np.float32([[z,0,lw/2-750*z],[0,z,hh/2-MEIO[k]*z]]),(lw,hh),flags=cv2.INTER_AREA)
+        q=np.concatenate([c[...,::-1],cartao(lw,hh)],2); y=y0+int((1-u)*260); s=np.zeros((hh+80,lw+80,4),np.float32); s[40:-40,40:-40,3]=cartao(lw,hh)[...,0]*.6; s[...,3]=cv2.GaussianBlur(s[...,3],(0,0),16); sobre(o,s,x0-40,y-28,float(u)); sobre(o,q,x0,y,float(min(1,u*1.6)))
+    po(o,K[-1],x); a=eo((f-10)/14); g=texto('Qual você usaria?',CG,136,V,0,20); sobre(o,g,w//2-g.shape[1]//2,212-40+int(24*(1-a)),float(a)); a=eo((f-24)/14); g=texto('comenta aqui',MS,42,C,5); sobre(o,g,w//2-g.shape[1]//2,392-40,float(a)); return lado(o,max(0,1-f/5)*150)
+MEIO=dict(amber=1040,dreams=1030,givenchy=1040,ottoman=1040,perseus=965)
+@functools.lru_cache(None)
+def fundo_fim(R): b=cv2.GaussianBlur(placa(R,K[-1]),(0,0),38); return janela(b,750.,1040.,1.)*.42
+@functools.lru_cache(None)
+def cartao(a,b):
+    im=Image.new('L',(a*3,b*3)); ImageDraw.Draw(im).rounded_rectangle((0,0,a*3-1,b*3-1),84,fill=255); return np.asarray(im.resize((a,b),Image.LANCZOS),np.float32)[...,None]
 if __name__=='__main__':
     R,S,l=sys.argv[1:4]; os.makedirs(S,exist_ok=True); cv2.setNumThreads(1)
     for x in map(int,l.split(',')): o=quadro(R,x); o=o+np.random.default_rng(x).normal(0,1.1,(h,w,1)); cv2.imwrite(f'{S}/{x:04d}.png',np.clip(o,0,255).astype(np.uint8),[cv2.IMWRITE_PNG_COMPRESSION,1])

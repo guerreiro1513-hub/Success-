@@ -27,3 +27,9 @@ Cerca de 20 a 25 min de renderização. Trocar só texto, acordes, cores, ordem 
 
 ## Ambiente
 Python 3.13 com `bpy`, `numpy`, `opencv`, `Pillow`, `scipy`, `soundfile`. Usa `../vinhos/cena.py` e `../vinhos/fontes`.
+
+## Reeditar estes 5 sem renderizar
+Os quadros prontos estao em `quadros/` (webp). Para mudar texto, acordes, cores, ordem ou fecho, editar `montagem.py` e rodar
+`python3 montagem.py quadros <saida> <quadros>` com os numeros 0 a 689 separados por virgula, divididos em 4 processos (cerca de 2 min). Depois, `../vinhos/exporta.sh` (cerca de 2 min).
+A trilha esta em -11,2 LUFS: baixar 5,3 dB antes do `exporta.sh` para sair perto de -14.
+Fecho: cartoes com os frascos inteiros (tiras estreitas cortavam os rotulos). Filtro de nome de arquivo: usar `_tmp`, nao `tmp`, porque a pasta de trabalho fica em `/tmp`.
